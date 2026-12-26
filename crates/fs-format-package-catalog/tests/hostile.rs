@@ -14,6 +14,14 @@ fn every_cut_of_the_example_and_many_of_the_real_catalog() {
     for end in 0..EXAMPLE.len() {
         let _ = parse(&EXAMPLE[..end], &limits);
     }
+    let fixed = common::example_with_freshness();
+    for end in 0..fixed.len() {
+        let _ = parse(&fixed[..end], &limits);
+    }
+    assert!(
+        parse(&fixed, &limits).is_ok(),
+        "control: the whole fixed example reads"
+    );
     for end in (0..REAL.len()).step_by(97) {
         let _ = parse(&REAL[..end], &limits);
     }

@@ -11,6 +11,7 @@ use crate::left_out::LeftOut;
 use crate::limits::CatalogLimits;
 use crate::offer::{SoftwareOffer, offer};
 use crate::scope::Scope;
+use crate::sha256::Sha256;
 
 /// One read catalog: its root, its offers in file order, and every value left out with the reason.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -18,6 +19,10 @@ use crate::scope::Scope;
 pub struct Catalog {
     /// Serial, expiry, schema, origin (only read, never judged).
     pub head: CatalogHead,
+    /// The SHA-256 of the exact bytes handed to [`parse`], computed here. INFORMATION and self-check only, never a trust
+    /// input: the digest a trust decision uses comes from the verify side (the code that checked the signature over these
+    /// bytes). The crate only COMPUTES it; comparing it with a vouch or signature is the caller's.
+    pub digest: Sha256,
     /// The offers in file order; ids are unique.
     pub offers: Vec<SoftwareOffer>,
     /// Values left out while their offer stayed.
@@ -84,6 +89,7 @@ pub fn parse(bytes: &[u8], limits: &CatalogLimits) -> Result<Catalog, ParseError
     }
     Ok(Catalog {
         head,
+        digest: Sha256::of(bytes),
         offers,
         left_out,
     })

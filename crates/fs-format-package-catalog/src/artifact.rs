@@ -6,6 +6,7 @@ use fs_format_appstream::{Artifact, Custom};
 use crate::error::{Field, ParseError};
 use crate::left_out::LeftOutReason;
 use crate::scope::Scope;
+use crate::sha256::Sha256;
 
 /// One file of a release.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,8 +18,8 @@ pub struct OfferArtifact {
     pub format: String,
     /// Every `<location>`, in file order (at least one).
     pub locations: Vec<String>,
-    /// The `sha256` checksum: 64 lower-case hex digits.
-    pub sha256: String,
+    /// The `sha256` checksum, written as 64 lower-case hex digits.
+    pub sha256: Sha256,
     /// `<size type="download">` in bytes.
     pub download_size: u64,
     /// `<size type="installed">` in bytes, when written.
@@ -26,13 +27,6 @@ pub struct OfferArtifact {
     /// The detached signature address: `fs-signature` on the artifact; the offer's `fs:signature` only for an artifact
     /// without its own `fs-format` (the main one).
     pub signature: Option<String>,
-}
-
-fn is_sha256(text: &str) -> bool {
-    text.len() == 64
-        && text
-            .bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// `Ok(Err(reason))` when the artifact is left out; `Err` when a text breaks a bound.
@@ -63,7 +57,7 @@ pub(crate) fn artifact(
         .iter()
         .find(|c| c.kind == "sha256")
         .map(|c| c.value.trim())
-        .filter(|value| is_sha256(value));
+        .and_then(|value| Sha256::from_hex(value).ok());
     let Some(sha256) = sha256 else {
         return Ok(Err(LeftOutReason::ArtifactWithoutSha256));
     };
@@ -93,7 +87,7 @@ pub(crate) fn artifact(
             .unwrap_or("tar.gz")
             .to_owned(),
         locations: written.locations.clone(),
-        sha256: sha256.to_owned(),
+        sha256,
         download_size,
         installed_size: size("installed"),
         signature: written

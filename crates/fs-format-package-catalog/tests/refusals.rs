@@ -80,7 +80,7 @@ fn serial_rows_and_controls() {
     let control = read(&catalog("fs-serial=\"18446744073709551615\"", ""))
         .expect("control: the largest serial");
     assert_eq!(
-        (control.head.serial, control.head.expires),
+        (control.head.serial.get(), control.head.expires),
         (u64::MAX, None)
     );
 }
@@ -110,7 +110,7 @@ fn unknown_schema_is_refused_and_known_ones_read() {
     for known in ["1", "2"] {
         assert!(
             read(&catalog(
-                &format!("fs-serial=\"1\" fs-schema=\"{known}\""),
+                &format!("fs-serial=\"1\" fs-schema=\"{known}\" fs-issued=\"1\" fs-expires=\"2\""),
                 ""
             ))
             .is_ok(),

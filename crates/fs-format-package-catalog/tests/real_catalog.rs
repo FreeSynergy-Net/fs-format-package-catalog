@@ -1,6 +1,9 @@
 //! Rows on a copy of the real signed catalog and of the example of the catalog format (read-only copies, see data/README.md).
 
-use fs_format_package_catalog::{CatalogLimits, OfferKind, Requires, Schema, parse};
+use fs_core_time::Utc;
+use fs_format_package_catalog::{CatalogLimits, OfferKind, Requires, Schema, Serial, parse};
+
+mod common;
 
 const REAL: &[u8] = include_bytes!("data/catalog.xml");
 const EXAMPLE: &[u8] = include_bytes!("data/catalog.example.xml");
@@ -8,8 +11,11 @@ const EXAMPLE: &[u8] = include_bytes!("data/catalog.example.xml");
 #[test]
 fn the_real_catalog_reads_whole() {
     let catalog = parse(REAL, &CatalogLimits::default()).expect("the real catalog reads");
-    assert_eq!(catalog.head.serial, 1_798_065_004);
-    assert_eq!(catalog.head.expires, Some(1_801_089_004));
+    assert_eq!(catalog.head.serial, Serial::new(1_798_065_004));
+    assert_eq!(
+        catalog.head.expires,
+        Some(Utc::from_millis(1_801_089_004_000))
+    );
     assert_eq!(catalog.head.schema, Schema::One);
     assert_eq!(catalog.head.origin.as_deref(), Some("freesynergy"));
     assert_eq!(catalog.offers.len(), 52);
@@ -82,7 +88,7 @@ fn the_real_catalog_carries_requirements_and_declared_parts() {
     assert_eq!(entry.fields[2].name, "description");
     assert_eq!(entry.fields[2].basic, "multilineText");
     let artifact = &catalog.offers[0].releases[0].artifacts[0];
-    assert_eq!(artifact.sha256.len(), 64);
+    assert_eq!(artifact.sha256.to_hex().len(), 64);
     assert_eq!(artifact.format, "rpm");
     assert_eq!(
         artifact.signature.as_deref(),
@@ -94,13 +100,27 @@ fn the_real_catalog_carries_requirements_and_declared_parts() {
 
 #[test]
 fn the_example_of_format_two_reads() {
-    let catalog = parse(EXAMPLE, &CatalogLimits::default()).expect("the example reads");
+    // The unchanged example has no `fs-issued`: schema 2 refuses it (the repository of the example needs the attribute).
+    assert_eq!(
+        parse(EXAMPLE, &CatalogLimits::default()).map(|_| ()),
+        Err(fs_format_package_catalog::ParseError::MissingIssued)
+    );
+    let fixed = common::example_with_freshness();
+    let catalog = parse(&fixed, &CatalogLimits::default()).expect("the example reads");
     assert_eq!(catalog.head.schema, Schema::Two);
-    assert_eq!((catalog.head.serial, catalog.head.expires), (0, Some(0)));
+    assert_eq!(
+        (catalog.head.serial, catalog.head.expires),
+        (Serial::new(0), Some(Utc::from_millis(1000)))
+    );
     let notes = &catalog.offers[0];
     assert_eq!(notes.media_types, ["text/markdown", "text/calendar"]);
     assert_eq!(notes.custom_value("fs:maker"), Some("Example Makers"));
-    assert!(notes.icon.as_ref().is_some_and(|i| i.sha256.len() == 64));
+    assert!(
+        notes
+            .icon
+            .as_ref()
+            .is_some_and(|i| i.sha256.to_hex().len() == 64)
+    );
     assert_eq!(notes.releases.len(), 2);
     assert_eq!(
         notes.releases[0].artifacts[0].installed_size,

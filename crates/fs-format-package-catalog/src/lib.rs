@@ -8,8 +8,12 @@
 //!
 //! # What is NOT done here
 //! No signature check, no digest against a vouch, no trust decision: hand only bytes that the trust objects accepted, or
-//! use the result only for display. `fs-serial` and `fs-expires` are READ and returned; comparing the serial with the
-//! last accepted one and the expiry with the clock is the caller's. Which release is newest, which artifact fits a
+//! use the result only for display. `fs-serial` ([`Serial`]) and `fs-expires` (a `fs_core_time::Utc`, from Unix seconds)
+//! are READ and returned; comparing the serial with the last accepted one and the expiry with the clock is the caller's.
+//! The crate COMPUTES the SHA-256 of the exact input bytes ([`Catalog::digest`]) as information and self-check, never as
+//! a trust input (the digest of a trust decision comes from the verify side); comparing it with a vouch is the caller's.
+//! A schema 2 file must carry `fs-issued` and `fs-expires` (expiry after issue); a schema 1 file may omit both and then
+//! has no protection against a frozen, replayed catalog ([`CatalogHead::freshness`]). Which release is newest, which artifact fits a
 //! machine, and whether an offer is installable are the consumer's questions.
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
@@ -27,6 +31,8 @@ mod parse;
 mod release;
 mod requires;
 mod scope;
+mod serial;
+mod sha256;
 mod texts;
 
 pub use artifact::OfferArtifact;
@@ -41,4 +47,6 @@ pub use offer_parts::{Icon, OfferKind};
 pub use parse::{Catalog, parse};
 pub use release::OfferRelease;
 pub use requires::{Compare, Requirement, Requires};
+pub use serial::Serial;
+pub use sha256::{NotSha256Hex, Sha256};
 pub use texts::Texts;

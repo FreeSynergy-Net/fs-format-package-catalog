@@ -81,11 +81,19 @@ pub enum ParseError {
     },
     /// The root has no `fs-serial`.
     NoSerial,
-    /// `fs-serial` or `fs-expires` is present but not a number that fits 64 bits.
+    /// `fs-serial`, `fs-expires` or `fs-issued` is present but not a number that fits 64 bits.
     NotANumber {
         /// The attribute name.
         attribute: &'static str,
     },
+    /// `fs-expires` or `fs-issued` is a number, but no instant a calendar year 0 to 9999 can show (or its milliseconds overflow).
+    ExpiresOutOfRange,
+    /// A schema 2 catalog has no `fs-issued` (schema 1 may omit it).
+    MissingIssued,
+    /// A schema 2 catalog has no `fs-expires` (schema 1 may omit it).
+    MissingExpires,
+    /// A schema 2 catalog whose `fs-expires` is not after its `fs-issued`.
+    ExpiryNotAfterIssue,
     /// `fs-schema` is neither `1` nor `2`.
     UnknownSchema {
         /// The value as written, cut to 32 bytes.
@@ -163,6 +171,10 @@ impl fmt::Display for ParseError {
             Self::NotXml { message } => write!(f, "not a catalog document: {message}"),
             Self::NoSerial => f.write_str("the root has no fs-serial"),
             Self::NotANumber { attribute } => write!(f, "{attribute} is not a number"),
+            Self::ExpiresOutOfRange => f.write_str("fs-expires is out of the range of an instant"),
+            Self::MissingIssued => f.write_str("a schema 2 catalog needs fs-issued"),
+            Self::MissingExpires => f.write_str("a schema 2 catalog needs fs-expires"),
+            Self::ExpiryNotAfterIssue => f.write_str("fs-expires is not after fs-issued"),
             Self::UnknownSchema { written } => write!(f, "unknown fs-schema {written:?}"),
             Self::TooManyComponents { count, limit } => {
                 write!(f, "{count} components, more than the limit {limit}")

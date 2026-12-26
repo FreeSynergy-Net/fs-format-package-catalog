@@ -9,6 +9,7 @@ use crate::error::{Field, ParseError};
 use crate::ids::is_word;
 use crate::left_out::{LeftOut, LeftOutReason};
 use crate::scope::Scope;
+use crate::sha256::Sha256;
 
 /// `fs:kind` of an offer (absent = `Program`, as the catalog format says).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,14 +50,15 @@ impl OfferKind {
     }
 }
 
-/// A remote icon with its `fs-sha256` (one without a hash is never used, so it is not read).
+/// A remote icon with its `fs-sha256` (one without a hash, or with a hash that is not 64 lower-case hex digits, is never used,
+/// so it is not read).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Icon {
     /// The address.
     pub url: String,
-    /// The `fs-sha256` as written.
-    pub sha256: String,
+    /// The `fs-sha256`: 64 lower-case hex digits. An icon whose hash is not that is not read (it is never used).
+    pub sha256: Sha256,
 }
 
 /// Every custom value by its key, the FIRST of a repeated key (each further one is named), bounded in count and length.
@@ -115,15 +117,21 @@ pub(crate) fn properties(
     let license = checked(component.project_license.as_deref())?;
     let homepage = component.urls.iter().find(|u| u.kind == "homepage");
     let homepage = checked(homepage.map(|u| u.value.as_str()))?;
-    let hashed = component
-        .icons
-        .iter()
-        .find(|i| i.kind == "remote" && i.fs_sha256.is_some());
+    let hash = |text: &Option<String>| {
+        text.as_deref()
+            .map(str::trim)
+            .and_then(|t| Sha256::from_hex(t).ok())
+    };
+    let hashed = component.icons.iter().find_map(|i| {
+        (i.kind == "remote")
+            .then(|| hash(&i.fs_sha256).map(|h| (i, h)))
+            .flatten()
+    });
     let icon = match hashed {
         None => None,
-        Some(found) => Some(Icon {
+        Some((found, sha256)) => Some(Icon {
             url: checked(Some(&found.value))?.unwrap_or_default(),
-            sha256: checked(found.fs_sha256.as_deref())?.unwrap_or_default(),
+            sha256,
         }),
     };
     scope.count(

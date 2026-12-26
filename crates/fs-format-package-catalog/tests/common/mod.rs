@@ -39,3 +39,15 @@ pub fn read(xml: &str) -> Result<Catalog, ParseError> {
 pub fn read_with(xml: &str, limits: &CatalogLimits) -> Result<Catalog, ParseError> {
     parse(xml.as_bytes(), limits)
 }
+
+/// The format-2 example of the catalog repository with the two attributes schema 2 now needs (`fs-issued`, and an
+/// `fs-expires` after it): the committed copy is unchanged and has neither, see `tests/data/README.md`.
+pub fn example_with_freshness() -> Vec<u8> {
+    let example = include_str!("../data/catalog.example.xml");
+    let fixed = example.replace("fs-expires=\"0\"", "fs-issued=\"0\" fs-expires=\"1\"");
+    assert_ne!(
+        fixed, example,
+        "the root attributes of the example are as expected"
+    );
+    fixed.into_bytes()
+}
