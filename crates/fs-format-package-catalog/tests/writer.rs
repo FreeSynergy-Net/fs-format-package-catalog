@@ -21,16 +21,12 @@ fn the_example_of_schema_two_round_trips_and_matches_its_fixture_byte_for_byte()
 #[test]
 fn the_example_equals_the_output_modulo_the_documented_normalisations() {
     let mut expected = String::from_utf8(common::example_with_freshness()).expect("UTF-8");
-    let screenshots = expected.find("    <screenshots>").expect("screenshots");
-    let end = expected.find("</screenshots>\n").expect("end") + "</screenshots>\n".len();
-    // 1. the screenshots are not in the typed value: not written
-    expected.replace_range(screenshots..end, "");
-    // 2. the layout of the root: attribute order (version, origin, fs-serial, fs-expires, fs-schema, fs-issued)
+    // 1. the layout of the root: attribute order (version, origin, fs-serial, fs-expires, fs-schema, fs-issued)
     expected = expected.replace(
         "fs-schema=\"2\" fs-serial=\"0\" fs-issued=\"0\" fs-expires=\"1\">",
         "fs-serial=\"0\" fs-expires=\"1\" fs-schema=\"2\" fs-issued=\"0\">",
     );
-    // 3. descriptions are plain in the value: the paragraphs of one language come out as one paragraph
+    // 2. descriptions are plain in the value: the paragraphs of one language come out as one paragraph
     for (from, to) in [
         ("catalog format.</p><p>A second", "catalog format. A second"),
         (
@@ -41,7 +37,7 @@ fn the_example_equals_the_output_modulo_the_documented_normalisations() {
         assert!(expected.contains(from));
         expected = expected.replace(from, to);
     }
-    // 4. the order of the elements: `<provides>` after `<releases>` (the order of the pilot writer)
+    // 3. the order of the elements: `<provides>` after `<releases>` (the order of the pilot writer)
     let provides = "    <provides>\n      <mediatype>text/markdown</mediatype>\n      <mediatype>text/calendar</mediatype>\n    </provides>\n";
     assert!(expected.contains(provides));
     expected = expected.replacen(provides, "", 1);
@@ -50,7 +46,7 @@ fn the_example_equals_the_output_modulo_the_documented_normalisations() {
         &format!("    </releases>\n{provides}    <custom>"),
         1,
     );
-    // 5. the order of the artifact attributes: `platform`, the format and signature, then `arch`
+    // 4. the order of the artifact attributes: `platform`, the format and signature, then `arch`
     expected = expected.replace(
         "arch=\"x86_64\" platform=\"linux\"",
         "platform=\"linux\" arch=\"x86_64\"",

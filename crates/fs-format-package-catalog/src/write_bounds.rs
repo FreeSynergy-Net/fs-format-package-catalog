@@ -5,6 +5,8 @@ use crate::error::{Field, Place};
 use crate::limits::CatalogLimits;
 use crate::offer::SoftwareOffer;
 use crate::parse::Catalog;
+use crate::replaced::MAX_REPLACED;
+use crate::screenshot::MAX_SCREENSHOTS;
 use crate::texts::Texts;
 use crate::write::WriteError;
 use crate::write_offer::paragraph;
@@ -68,6 +70,14 @@ fn offer(index: usize, offer: &SoftwareOffer, limits: &CatalogLimits) -> Result<
         offer.media_types.len(),
         limits.max_custom_values(),
     )?;
+    over.count(Field::Screenshot, offer.screenshots.len(), MAX_SCREENSHOTS)?;
+    over.count(Field::Replaces, offer.replaces.len(), MAX_REPLACED)?;
+    for shot in &offer.screenshots {
+        for text in [&shot.url, &shot.license, &shot.source] {
+            over.text(Field::Screenshot, text)?;
+        }
+        over.texts(Field::Screenshot, &shot.captions, false)?;
+    }
     for (key, value) in &offer.custom {
         over.text(Field::Custom, key)?;
         over.text(Field::Custom, value)?;

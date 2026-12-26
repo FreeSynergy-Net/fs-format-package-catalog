@@ -11,8 +11,10 @@ use crate::ids::PackageId;
 use crate::left_out::{LeftOut, LeftOutReason};
 use crate::offer_parts::{Icon, OfferKind, custom, kind, properties};
 use crate::release::{OfferRelease, release};
+use crate::replaced::{Replaced, replaced};
 use crate::requires::{Requires, requires};
 use crate::scope::Scope;
+use crate::screenshot::{OfferScreenshot, screenshots};
 use crate::texts::{Texts, texts};
 
 /// One offer of the catalog. A component without a release is an offer too (announced, nothing to install).
@@ -47,6 +49,10 @@ pub struct SoftwareOffer {
     pub declared: SoftwareDeclared,
     /// The schema 3 backend values; `None` when the file has none (always `None` below schema 3).
     pub backends: Option<Backends>,
+    /// `<screenshots>`, in file order; the first one is the default.
+    pub screenshots: Vec<OfferScreenshot>,
+    /// The packages this one takes over from (`<replaces>`), in file order.
+    pub replaces: Vec<Replaced>,
 }
 
 impl SoftwareOffer {
@@ -120,6 +126,8 @@ pub(crate) fn offer(
             return Ok((id, None));
         }
     };
+    let screenshots = screenshots(scope, component, left_out)?;
+    let replaces = replaced(scope, component, &id, left_out)?;
     let found = SoftwareOffer {
         kind: kind(component),
         id: id.clone(),
@@ -135,6 +143,8 @@ pub(crate) fn offer(
         custom,
         declared,
         backends,
+        screenshots,
+        replaces,
     };
     Ok((id, Some(found)))
 }

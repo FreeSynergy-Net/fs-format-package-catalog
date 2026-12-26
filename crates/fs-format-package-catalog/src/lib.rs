@@ -31,6 +31,7 @@
 mod artifact;
 mod backend;
 mod backend_read;
+mod build_error;
 mod components;
 mod declared;
 mod error;
@@ -46,9 +47,11 @@ mod platform_words;
 mod profile;
 mod ready;
 mod release;
+mod replaced;
 mod requires;
 mod sandbox;
 mod scope;
+mod screenshot;
 mod serial;
 mod sha256;
 mod texts;
@@ -63,6 +66,7 @@ pub use artifact::OfferArtifact;
 pub use backend::{
     Backend, BackendEntry, Backends, ContractVersion, MAX_PLATFORM_NAMES, RemotePart, WasmPart,
 };
+pub use build_error::BuildError;
 pub use components::{
     ChainBound, Chosen, ComponentEntry, ComponentId, ComponentRegistry, ComponentVersion,
     MAX_COMPONENT_ID_BYTES, MAX_COMPONENTS, MAX_FALLBACK_CHAIN, MAX_REGISTRY_BYTES, MAX_RENDERERS,
@@ -81,8 +85,10 @@ pub use parse::{Catalog, parse};
 pub use profile::{MAX_PROFILE_BYTES, PlatformProfile, ProfileError, PublisherClass};
 pub use ready::{NotReady, choose_backend, chosen_release, needs_native, platform_ready};
 pub use release::OfferRelease;
+pub use replaced::{MAX_REPLACED, Replaced, ReplacedKind};
 pub use requires::{Compare, Requirement, Requires};
 pub use sandbox::Sandbox;
+pub use screenshot::{MAX_SCREENSHOTS, OfferScreenshot};
 pub use serial::Serial;
 pub use sha256::{NotSha256Hex, Sha256};
 pub use texts::Texts;

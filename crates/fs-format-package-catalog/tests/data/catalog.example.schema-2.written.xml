@@ -8,6 +8,13 @@
     <description xml:lang="de"><p>Zeigt jedes Feld des Katalogformats. Ein zweiter Absatz.</p></description>
     <url type="homepage">https://github.com/FreeSynergy-Net/example-notes</url>
     <icon type="remote" fs-sha256="66afeced1934177a358042daaee8fbce2ee6502cd875c248f9ca3c1870124e37">https://raw.githubusercontent.com/FreeSynergy-Net/Catalog/main/examples/images/example-program-icon.png</icon>
+    <screenshots>
+      <screenshot type="default">
+        <image type="source" fs-sha256="02084c5c594fff9bdfc150fc7b3a9f186e66f12c50b204157f8e442bc552f2a2" fs-license="CC0-1.0" fs-source="Generated for Catalog (examples/make_images.py)">https://raw.githubusercontent.com/FreeSynergy-Net/Catalog/main/examples/images/example-program-screenshot.png</image>
+        <caption xml:lang="en">The main window</caption>
+        <caption xml:lang="de">Das Hauptfenster</caption>
+      </screenshot>
+    </screenshots>
     <releases>
       <release version="0.0.2" date="2026-11-12">
         <description xml:lang="en"><p>Fixed the list view.</p></description>

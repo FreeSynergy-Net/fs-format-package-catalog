@@ -2,8 +2,8 @@
 //! takes them from. Descriptions are plain in the value and go out as one `<p>` per language.
 
 use fs_format_appstream::{
-    Compare as Written, Component, ComponentKind, Custom, Described, DescriptionBlock, Icon,
-    Provided, ProvidedKind, Relation, RelationItem, RelationKind, Translated, Url,
+    Compare as Written, Component, ComponentKind, Custom, Described, DescriptionBlock, Icon, Image,
+    Provided, ProvidedKind, Relation, RelationItem, RelationKind, Screenshot, Translated, Url,
 };
 
 use crate::error::{Field, Place};
@@ -12,6 +12,7 @@ use crate::limits::CatalogLimits;
 use crate::offer::SoftwareOffer;
 use crate::offer_parts::OfferKind;
 use crate::requires::{Compare, Requires};
+use crate::screenshot::OfferScreenshot;
 use crate::texts::Texts;
 use crate::write::{WriteError, WriteRefusal};
 use crate::write_backends::backend_values;
@@ -73,6 +74,20 @@ fn blocks(texts: &Texts) -> Described {
             (language.clone(), blocks)
         })
         .collect();
+    out
+}
+
+/// One screenshot with its source image; only the first one is the default.
+fn screenshot(at: usize, shot: &OfferScreenshot) -> Screenshot {
+    let mut image = Image::new(&shot.url);
+    image.kind = Some("source".to_owned());
+    image.fs_sha256 = Some(shot.sha256.to_hex());
+    image.fs_license = Some(shot.license.clone());
+    image.fs_source = Some(shot.source.clone());
+    let mut out = Screenshot::new();
+    out.default = at == 0;
+    out.images.push(image);
+    out.caption = translated(&shot.captions);
     out
 }
 
@@ -144,6 +159,9 @@ pub(crate) fn component(
     if offer.title.is_blank() || offer.summary.is_blank() {
         return Err(refuse(Field::Title, WriteRefusal::BlankTitleOrSummary));
     }
+    if !offer.replaces.is_empty() {
+        return Err(refuse(Field::Replaces, WriteRefusal::ReplacesNotWritten));
+    }
     let mut out = Component::new(offer.id.as_str(), kind);
     out.name = translated(&offer.title);
     out.summary = translated(&offer.summary);
@@ -157,6 +175,9 @@ pub(crate) fn component(
         let mut written = Icon::new("remote", &icon.url);
         written.fs_sha256 = Some(icon.sha256.to_hex());
         out.icons.push(written);
+    }
+    for (at, shot) in offer.screenshots.iter().enumerate() {
+        out.screenshots.push(screenshot(at, shot));
     }
     for found in &offer.releases {
         out.releases

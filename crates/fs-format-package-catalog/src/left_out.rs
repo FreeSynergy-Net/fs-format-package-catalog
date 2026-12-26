@@ -41,6 +41,14 @@ pub enum LeftOutReason {
     /// A schema 3 package that writes a derived flag (`fs:needs-native`, `fs:platform-ready`, `fs:ios-ready`): those are
     /// computed by the consumer, never declared, so the package is left out.
     DerivedFlagWritten,
+    /// A `<screenshot>` without a usable source image (a hash of 64 lower-case hex digits, a licence and a source are needed).
+    ScreenshotNotUsable,
+    /// A `<replaces>` item that is no row: no plain id, no `fs-below` version, or an `fs-kind` that is not `app`, `module` or `data`.
+    ReplacedRowNotUsable,
+    /// A `<replaces>` row that names the offer itself.
+    ReplacedSelf,
+    /// A `<replaces>` row whose id an earlier row has: the first counts.
+    ReplacedRepeated,
     /// A custom value under the reserved key `requires/id`.
     ReservedKey,
 }

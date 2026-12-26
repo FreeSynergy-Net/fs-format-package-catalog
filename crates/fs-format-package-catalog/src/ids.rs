@@ -40,6 +40,13 @@ impl fmt::Display for PackageId {
     }
 }
 
+/// A version text as the catalog carries it (a release `version`, the version of a requirement or of a replaced package):
+/// trimmed, not empty, at most [`MAX_ID_BYTES`] bytes. `None` for any other text.
+pub(crate) fn bounded_version(written: &str) -> Option<&str> {
+    let version = written.trim();
+    (!version.is_empty() && version.len() <= MAX_ID_BYTES).then_some(version)
+}
+
 /// A plain word (`CatalogEntry`, `dateTime`, `icon-theme`): ASCII letters, digits, `-`, `_`, `.`; starts with a letter; 1 to
 /// [`MAX_WORD_BYTES`]. Case counts.
 pub(crate) fn is_word(word: &str) -> bool {

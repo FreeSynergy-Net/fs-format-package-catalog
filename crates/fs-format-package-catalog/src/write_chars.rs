@@ -44,6 +44,15 @@ fn offer(index: usize, offer: &SoftwareOffer) -> Result<(), WriteError> {
     {
         check(Field::Property, text)?;
     }
+    for shot in &offer.screenshots {
+        for text in [&shot.url, &shot.license, &shot.source] {
+            check(Field::Screenshot, text)?;
+        }
+        for (language, text) in shot.captions.entries() {
+            check(Field::Screenshot, language.as_deref().unwrap_or_default())?;
+            check(Field::Screenshot, text)?;
+        }
+    }
     for (key, value) in &offer.custom {
         check(Field::Custom, key)?;
         check(Field::Custom, value)?;

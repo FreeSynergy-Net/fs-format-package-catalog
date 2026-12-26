@@ -34,6 +34,10 @@ pub enum Field {
     Requires,
     /// The `fs:fields.` and `fs:uses.` values.
     Declared,
+    /// A `<screenshot>`.
+    Screenshot,
+    /// A `<replaces>` row.
+    Replaces,
     /// The schema 3 backend values (`fs:backends`, `fs:platforms.<backend>`, the wasm and remote parts).
     Backends,
 }
