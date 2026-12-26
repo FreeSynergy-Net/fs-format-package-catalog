@@ -17,7 +17,8 @@ pub(crate) struct Words {
     pub(crate) arch: Option<String>,
 }
 
-/// The attribute `arch` as written (the pilot reader keeps it among the other attributes), the first one.
+/// The attribute `arch` as written (the pilot reader keeps it among the other attributes). A doubled attribute never gets here:
+/// the XML layer refuses such a file as not well-formed (row in `tests/arch_platform.rs`), so there is no first-wins.
 fn arch(written: &Artifact) -> Option<&str> {
     written
         .other_attributes

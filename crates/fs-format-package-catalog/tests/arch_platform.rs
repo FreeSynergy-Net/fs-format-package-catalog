@@ -144,3 +144,28 @@ fn schema_one_keeps_its_one_free_text_and_never_reads_arch() {
     );
     assert_eq!(words(&with("1", "")), (Some((None, None)), vec![]));
 }
+
+/// Two attributes of one name on an artifact are not well-formed XML: the XML layer (the reader of `fs-format-appstream`) refuses
+/// the whole file, so a first-wins reading can never happen and no artifact carries the one a publisher hid behind the other.
+#[test]
+fn a_doubled_arch_or_platform_attribute_refuses_the_file_and_each_single_one_reads() {
+    for schema in ["1", "2", "3"] {
+        let control = with(schema, "arch=\"aarch64\" platform=\"macos\"");
+        assert!(read(&control).is_ok(), "control, schema {schema}");
+        for doubled in [
+            "arch=\"x86_64\" arch=\"aarch64\" platform=\"macos\"",
+            "arch=\"x86_64\" platform=\"macos\" platform=\"linux\"",
+            "platform=\"macos\" platform=\"macos\"",
+            "arch=\"x86_64\" platform=\"macos\" arch=\"x86_64\"",
+        ] {
+            let result = read(&with(schema, doubled));
+            assert!(
+                matches!(
+                    result,
+                    Err(fs_format_package_catalog::ParseError::NotXml { .. })
+                ),
+                "schema {schema}: {doubled}: {result:?}"
+            );
+        }
+    }
+}
