@@ -17,6 +17,9 @@
 //! decides it and the walk only asks the closure. A provisional entry is never offered by [`fallback_chain`]; the check does
 //! not refuse it, [`ComponentRegistry::provisional_ids`] names it for the release check.
 //!
+//! A component may name `requires = [...]`, the parents it needs. [`check_registry`] refuses a parent that is not in the registry
+//! and a parent chain that cycles; [`fallback_chain`] never offers a component whose parent (or a parent of it) is not offered.
+//!
 //! Renderers carry no interface version yet: the renderer NAME stands in for it.
 //!
 //! # Where the data comes from
@@ -39,6 +42,7 @@ mod id;
 mod read;
 mod registry;
 mod renderer;
+mod requires;
 mod version;
 mod walk;
 
@@ -49,7 +53,7 @@ pub use error::RegistryError;
 pub use id::{ComponentId, MAX_COMPONENT_ID_BYTES};
 pub use registry::{
     ChainBound, ComponentRegistry, MAX_COMPONENTS, MAX_FALLBACK_CHAIN, MAX_REGISTRY_BYTES,
-    MAX_RENDERERS, MAX_WALK_NODES,
+    MAX_RENDERERS, MAX_REQUIRES, MAX_WALK_NODES,
 };
 pub use renderer::Renderer;
 pub use version::ComponentVersion;

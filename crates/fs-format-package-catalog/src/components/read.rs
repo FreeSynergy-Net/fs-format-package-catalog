@@ -1,6 +1,8 @@
 //! Pattern: Parser – the registry TOML read into typed values: closed keys, bounded sizes, no raw text echoed.
 
-use super::registry::{ChainBound, MAX_COMPONENTS, MAX_REGISTRY_BYTES, MAX_RENDERERS};
+use super::registry::{
+    ChainBound, MAX_COMPONENTS, MAX_REGISTRY_BYTES, MAX_RENDERERS, MAX_REQUIRES,
+};
 use super::{
     ComponentEntry, ComponentId, ComponentRegistry, ComponentVersion, RegistryError, Renderer,
 };
@@ -43,6 +45,28 @@ fn renderer_list(table: &toml::Table, key: &'static str) -> Result<Vec<Renderer>
     Ok(out)
 }
 
+fn requires_list(table: &toml::Table) -> Result<Vec<ComponentId>, RegistryError> {
+    let key = "requires";
+    let items = match table.get(key) {
+        None => return Ok(Vec::new()),
+        Some(toml::Value::Array(items)) => items,
+        Some(_) => return Err(RegistryError::BadValue { key }),
+    };
+    if items.len() > MAX_REQUIRES {
+        return Err(RegistryError::TooMany { what: "requires" });
+    }
+    let mut out: Vec<ComponentId> = Vec::new();
+    for item in items {
+        let parent = item.as_str().and_then(ComponentId::new);
+        let parent = parent.ok_or(RegistryError::BadValue { key })?;
+        if out.contains(&parent) {
+            return Err(RegistryError::BadValue { key });
+        }
+        out.push(parent);
+    }
+    Ok(out)
+}
+
 fn entry(table: &toml::Table) -> Result<ComponentEntry, RegistryError> {
     only_keys(
         table,
@@ -52,6 +76,7 @@ fn entry(table: &toml::Table) -> Result<ComponentEntry, RegistryError> {
             "renderers",
             "fallback",
             "provisional",
+            "requires",
         ],
         "components",
     )?;
@@ -78,6 +103,7 @@ fn entry(table: &toml::Table) -> Result<ComponentEntry, RegistryError> {
         renderers: renderer_list(table, "renderers")?,
         fallback,
         provisional,
+        requires: requires_list(table)?,
     })
 }
 

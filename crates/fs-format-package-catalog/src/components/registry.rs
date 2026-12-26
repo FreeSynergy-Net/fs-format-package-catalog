@@ -7,6 +7,8 @@ use super::{ComponentEntry, ComponentId, RegistryError, Renderer};
 pub const MAX_REGISTRY_BYTES: usize = 64 * 1024;
 /// The most components in one registry.
 pub const MAX_COMPONENTS: usize = 256;
+/// The most parents one component may require.
+pub const MAX_REQUIRES: usize = 8;
 /// The most renderers in the closed list.
 pub const MAX_RENDERERS: usize = 16;
 /// The ceiling of a fallback chain in code: the number of fallback STEPS after the first component. The data may only lower it.
@@ -52,8 +54,9 @@ impl ComponentRegistry {
     /// renderers = ["blinc", "html"]
     /// fallback = "lists"                                  # optional
     /// provisional = true                                  # optional
+    /// requires = ["lists"]                                # optional: parents, at most MAX_REQUIRES
     /// ```
-    /// A cycle, a missing fallback, a renderer word outside the list and a too long chain are NOT read errors: they are
+    /// A cycle, a missing fallback, a missing or cyclic parent, a renderer word outside the list and a too long chain are NOT read errors: they are
     /// findings of [`super::check_registry`], so a hostile file can be read and then refused with every reason named.
     ///
     /// The text must come only from the SIGNED catalog, handed in by the caller; there is no local, unsigned override.

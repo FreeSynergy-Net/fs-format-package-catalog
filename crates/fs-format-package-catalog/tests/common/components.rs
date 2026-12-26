@@ -51,3 +51,17 @@ pub fn book_rows() -> Vec<String> {
         row("plain-text", "terminal", None),
     ]
 }
+
+/// One `[[components]]` row with a `requires` list (comma list of ids).
+pub fn row_requiring(id: &str, renderers: &str, requires: &str) -> String {
+    let parents: Vec<String> = requires
+        .split(',')
+        .filter(|w| !w.is_empty())
+        .map(|w| format!("\"{w}\""))
+        .collect();
+    row(id, renderers, None).replacen(
+        "renderers",
+        &format!("requires = [{}]\nrenderers", parents.join(", ")),
+        1,
+    )
+}

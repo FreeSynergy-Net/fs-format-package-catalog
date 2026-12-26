@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use super::{MAX_COMPONENTS, MAX_FALLBACK_CHAIN, MAX_REGISTRY_BYTES, MAX_RENDERERS};
+use super::{MAX_COMPONENTS, MAX_FALLBACK_CHAIN, MAX_REGISTRY_BYTES, MAX_RENDERERS, MAX_REQUIRES};
 
 /// Why a registry file is refused. Every variant has a stable [`code`](RegistryError::code).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,7 +27,7 @@ pub enum RegistryError {
         /// The key.
         key: &'static str,
     },
-    /// More components, renderers or renderer words than the ceilings allow.
+    /// More components, renderers, renderer words or parents than the ceilings allow.
     TooMany {
         /// What there is too much of.
         what: &'static str,
@@ -68,7 +68,7 @@ impl fmt::Display for RegistryError {
             Self::BadValue { key } => write!(f, "bad value of {key}"),
             Self::TooMany { what } => write!(
                 f,
-                "too many {what} (at most {MAX_COMPONENTS} components, {MAX_RENDERERS} renderers)"
+                "too many {what} (at most {MAX_COMPONENTS} components, {MAX_RENDERERS} renderers, {MAX_REQUIRES} parents per component)"
             ),
             Self::DuplicateId => f.write_str("a component id twice"),
             Self::DoubledRenderer => f.write_str("a renderer word twice in one list"),

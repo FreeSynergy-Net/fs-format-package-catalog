@@ -3,7 +3,7 @@
 use super::{ComponentId, ComponentVersion, Renderer};
 
 /// One component: its id, the contract version it implements, the renderers it runs on and the component that stands in for it
-/// on a renderer it does not run on.
+/// on a renderer it does not run on, and the parents it requires.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ComponentEntry {
@@ -18,6 +18,9 @@ pub struct ComponentEntry {
     pub fallback: Option<ComponentId>,
     /// `true` when the entry is a placeholder (its renderer list or its id is a proposal until the package is written).
     pub provisional: bool,
+    /// The components this one needs (child requires parent), in file order; empty when none. Not the fallback: a fallback
+    /// stands in on another renderer, a parent must itself be offered before this component is.
+    pub requires: Vec<ComponentId>,
 }
 
 impl ComponentEntry {
@@ -35,7 +38,21 @@ impl ComponentEntry {
             renderers,
             fallback,
             provisional: false,
+            requires: Vec::new(),
         }
+    }
+
+    /// The same entry with the components it requires.
+    #[must_use]
+    pub fn with_requires(mut self, requires: Vec<ComponentId>) -> Self {
+        self.requires = requires;
+        self
+    }
+
+    /// The components this one requires (its parents), in file order.
+    #[must_use]
+    pub fn requires(&self) -> &[ComponentId] {
+        &self.requires
     }
 
     /// `true` when the component runs on `renderer` (by name).

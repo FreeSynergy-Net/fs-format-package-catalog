@@ -3,6 +3,7 @@
 
 use std::fmt;
 
+use super::requires::parents_offered;
 use super::walk::{Stop, walk};
 use super::{ComponentId, ComponentRegistry, Renderer};
 
@@ -35,6 +36,9 @@ pub enum NotAvailableReason {
     /// A component that runs on this renderer was skipped because it is provisional (data under construction is never offered)
     /// and no later step was chosen.
     ComponentProvisional,
+    /// A component that runs on this renderer was skipped because a parent it requires (or a parent of that) is missing,
+    /// provisional or not offered, and no later step was chosen.
+    ParentNotOffered,
 }
 
 impl NotAvailableReason {
@@ -49,6 +53,7 @@ impl NotAvailableReason {
             Self::FallbackCycle => "fallback-cycle",
             Self::ChainTooLong => "chain-too-long",
             Self::ComponentProvisional => "component-provisional",
+            Self::ParentNotOffered => "parent-not-offered",
         }
     }
 }
@@ -103,6 +108,10 @@ impl std::error::Error for NotAvailable {}
 /// missing at run time is [`NotAvailable`] too (never a silent skip). Renderer fit here is by renderer NAME; whether a backend
 /// fits a platform is `platform_ready`'s question, a separate check.
 ///
+/// A component that requires parents is offered only when every parent, and every parent of those, is in the registry, not
+/// provisional and passes `offered`; otherwise it is skipped to its fallback like a refused one, and the reason is
+/// `parent-not-offered` when nothing later was chosen (a provisional skip is named first).
+///
 /// # Errors
 /// [`NotAvailable`] with the reason and the path walked.
 pub fn fallback_chain(
@@ -113,6 +122,7 @@ pub fn fallback_chain(
 ) -> Result<Chosen, NotAvailable> {
     let mut path: Vec<ComponentId> = Vec::new();
     let mut skipped_provisional = false;
+    let mut skipped_parent = false;
     let refuse = |reason, path: Vec<ComponentId>| NotAvailable {
         first: first.clone(),
         renderer: renderer.clone(),
@@ -129,10 +139,13 @@ pub fn fallback_chain(
                 if entry.runs_on(renderer) && entry.provisional {
                     skipped_provisional = true;
                 } else if entry.runs_on(renderer) && offered(&entry.id) {
-                    return Ok(Chosen {
-                        component: entry.id.clone(),
-                        path,
-                    });
+                    if parents_offered(registry, entry, offered) {
+                        return Ok(Chosen {
+                            component: entry.id.clone(),
+                            path,
+                        });
+                    }
+                    skipped_parent = true;
                 }
             }
             Err(stop) => {
@@ -148,6 +161,8 @@ pub fn fallback_chain(
     }
     let reason = if skipped_provisional {
         NotAvailableReason::ComponentProvisional
+    } else if skipped_parent {
+        NotAvailableReason::ParentNotOffered
     } else {
         NotAvailableReason::ComponentNotAvailable
     };
