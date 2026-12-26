@@ -1,0 +1,16 @@
+[package]
+name = "fs-format-package-catalog"
+description = "FreeSynergy: the package catalog format (AppStream collection with our extensions) read into typed values; no trust, no signature check"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = ["freesynergy"]
+keywords = ["appstream", "catalog", "packages", "parser"]
+categories = ["parser-implementations"]
+
+[dependencies]
+# The AppStream reader (bounded, DOCTYPE refused); this crate adds only the catalog part on top of its typed view.
+fs-format-appstream = { version = "0.1", registry = "freesynergy" }
