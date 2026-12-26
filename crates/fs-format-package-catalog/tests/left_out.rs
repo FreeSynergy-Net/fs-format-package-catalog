@@ -177,5 +177,5 @@ fn white_space_around_an_artifact_checksum_is_a_bad_hash() {
         [(Field::Artifact, LeftOutReason::ArtifactWithoutSha256)]
     );
     let catalog = read(&xml).expect("reads");
-    assert!(catalog.offers[0].releases[0].artifacts.is_empty());
+    assert_eq!(catalog.offers[0].releases[0].artifacts.len(), 0);
 }

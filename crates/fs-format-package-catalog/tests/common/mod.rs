@@ -1,6 +1,8 @@
 //! Shared helpers of the rows: a small catalog written from parts, and the default read.
 #![allow(dead_code)]
 
+pub mod writing;
+
 use fs_format_package_catalog::{Catalog, CatalogLimits, ParseError, parse};
 
 /// A catalog root with `attributes` around `body`.

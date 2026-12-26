@@ -35,7 +35,7 @@ pub enum OfferKind {
 }
 
 impl OfferKind {
-    fn from_word(word: &str) -> Self {
+    pub(crate) fn from_word(word: &str) -> Self {
         match word {
             "program" => Self::Program,
             "frontend" => Self::Frontend,

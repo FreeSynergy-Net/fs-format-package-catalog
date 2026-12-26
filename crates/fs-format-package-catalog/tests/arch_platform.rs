@@ -23,13 +23,11 @@ fn with(schema: &str, words: &str) -> String {
     catalog(&attributes, &component("a", &release))
 }
 
+/// `(arch, platform)`.
+type Pair = (Option<String>, Option<String>);
+
 /// `(arch, platform)` of the one artifact, and the reasons left out.
-fn words(
-    xml: &str,
-) -> (
-    Option<(Option<String>, Option<String>)>,
-    Vec<(Field, LeftOutReason)>,
-) {
+fn words(xml: &str) -> (Option<Pair>, Vec<(Field, LeftOutReason)>) {
     let read = read(xml).expect("the catalog reads");
     let found = read.offers[0].releases[0]
         .artifacts
@@ -43,8 +41,8 @@ fn words(
     (found, reasons)
 }
 
-fn pair(arch: &str, platform: &str) -> Option<(Option<String>, Option<String>)> {
-    Some((Some(arch.to_owned()), Some(platform.to_owned())))
+fn pair(arch: &str, platform: &str) -> Pair {
+    (Some(arch.to_owned()), Some(platform.to_owned()))
 }
 
 #[test]
@@ -53,7 +51,7 @@ fn both_words_are_read_as_written_in_schema_two_and_three() {
         let xml = with(schema, "arch=\"aarch64\" platform=\"macos\"");
         assert_eq!(
             words(&xml),
-            (pair("aarch64", "macos"), vec![]),
+            (Some(pair("aarch64", "macos")), vec![]),
             "schema {schema}"
         );
     }
@@ -124,7 +122,10 @@ fn a_word_that_is_not_plain_leaves_the_artifact_out() {
 fn a_foreign_triple_is_only_a_word_here_and_the_consumer_maps_it() {
     // The shape of a triple is a plain word: this crate neither accepts it as a mapping nor refuses it.
     let xml = with("2", "arch=\"x86_64\" platform=\"x86_64-linux-gnu\"");
-    assert_eq!(words(&xml), (pair("x86_64", "x86_64-linux-gnu"), vec![]));
+    assert_eq!(
+        words(&xml),
+        (Some(pair("x86_64", "x86_64-linux-gnu")), vec![])
+    );
 }
 
 #[test]

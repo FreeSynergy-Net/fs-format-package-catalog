@@ -35,6 +35,10 @@ mod scope;
 mod serial;
 mod sha256;
 mod texts;
+mod write;
+mod write_bounds;
+mod write_offer;
+mod write_release;
 
 pub use artifact::OfferArtifact;
 pub use declared::{DeclaredField, DeclaredKind, DeclaredUse, SoftwareDeclared};
@@ -51,3 +55,4 @@ pub use requires::{Compare, Requirement, Requires};
 pub use serial::Serial;
 pub use sha256::{NotSha256Hex, Sha256};
 pub use texts::Texts;
+pub use write::{WriteError, WriteRefusal, write};

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<components origin="freesynergy" version="1.0" fs-expires="1801089004" fs-serial="1798065004">
+  <component type="addon">
+    <id>fs-example-board</id>
+    <name xml:lang="de">Tafel</name>
+    <name>Board &amp; Cards</name>
+    <summary>Cards on a board: &lt;fast&gt;, "quoted", 'single', Ünïcödé 日本語</summary>
+    <description xml:lang="en"><p>First paragraph.</p><p>Second &amp; last.</p></description>
+    <project_license>MIT OR Apache-2.0</project_license>
+    <url type="homepage">https://example.org/board?a=1&amp;b=2</url>
+    <provides><mediatype>text/x-board</mediatype></provides>
+    <requires><id version="0.2" compare="ge">fs-module-table</id><id>fs-core</id></requires>
+    <releases>
+      <release version="0.2.0" date="2026-12-01">
+        <artifacts>
+          <artifact type="binary" platform="x86_64-linux-gnu" fs-format="rpm" fs-signature="https://x/board-0.2.0.rpm.asc">
+            <location>https://x/board-0.2.0.rpm</location>
+            <checksum type="sha256">cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd</checksum>
+            <size type="download">2048</size>
+          </artifact>
+          <artifact type="binary">
+            <location>https://x/board-0.2.0.tar.gz</location>
+            <checksum type="sha256">abababababababababababababababababababababababababababababababab</checksum>
+            <size type="download">4096</size>
+            <size type="installed">8192</size>
+          </artifact>
+        </artifacts>
+      </release>
+      <release version="0.1.0" type="development"/>
+    </releases>
+    <custom>
+      <value key="fs:kind">component</value>
+      <value key="fs:format">tar.gz</value>
+      <value key="fs:signature">https://x/board-0.2.0.tar.gz.asc</value>
+      <value key="fs:maker">Example &lt;Makers&gt;</value>
+    </custom>
+  </component>
+  <component type="desktop-application">
+    <id>fs-example-empty</id>
+    <name>Empty</name>
+    <summary>Nothing but the required fields</summary>
+  </component>
+</components>
