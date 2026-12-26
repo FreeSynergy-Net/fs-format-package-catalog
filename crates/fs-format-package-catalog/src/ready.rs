@@ -82,7 +82,7 @@ pub fn chosen_release(offer: &SoftwareOffer) -> Option<&OfferRelease> {
 }
 
 /// True when the chosen release has an artifact for the platform of `profile`. When the profile names an `arch`, the artifact
-/// must name the same one: an artifact without an `arch` (only a schema 1 file can carry one) never fits, "cannot tell" is not
+/// must name the same one: an artifact without an `arch` (only a schema 1 file can lack one) never fits, "cannot tell" is not
 /// ready. When the profile names no `arch`, the platform alone decides.
 fn artifact_fits(offer: &SoftwareOffer, profile: &PlatformProfile) -> bool {
     chosen_release(offer).is_some_and(|release| {

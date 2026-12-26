@@ -1,6 +1,8 @@
 //! Shared helpers of the rows: a small catalog written from parts, and the default read.
 #![allow(dead_code)]
 
+pub mod profile_text;
+pub mod ready_artifact;
 pub mod schema3;
 pub mod writing;
 

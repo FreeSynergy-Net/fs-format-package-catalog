@@ -1,41 +1,16 @@
 //! Rows on the artifact of the chosen release: `native` and `wasm` are ready only when the newest installable release has an
-//! artifact whose `platform` is the profile's platform by exact name (and, when the profile names an `arch`, whose `arch` equals it: an artifact without one never fits);
-//! `data` and `remote` do not need one. Each rule has a control twin.
+//! artifact whose `platform` is the profile's platform by exact name; `data` and `remote` do not need one. Each rule has a
+//! control twin. The `arch` rows are in `ready_artifact_arch.rs`.
 
 mod common;
 
-use common::schema3::{DIGEST as SHA, release, with_releases};
+use common::ready_artifact::{NATIVE, WASM, offer, profile, stable};
+use common::schema3::{DIGEST as SHA, release};
 use fs_format_package_catalog::{
-    Backend, NotReady, PlatformProfile, PublisherClass, SoftwareOffer, choose_backend,
-    chosen_release,
+    Backend, NotReady, PublisherClass, choose_backend, chosen_release,
 };
 
 const OURS: PublisherClass = PublisherClass::Ours;
-
-const NATIVE: [(&str, &str); 2] = [("fs:backends", "native"), ("fs:platforms.native", "linux")];
-const WASM: [(&str, &str); 4] = [
-    ("fs:backends", "wasm"),
-    ("fs:platforms.wasm", "linux"),
-    ("fs:wasm-digest", SHA),
-    ("fs:wasm-contract", "1.0"),
-];
-
-fn profile(arch: Option<&str>) -> PlatformProfile {
-    let arch = arch.map_or(String::new(), |a| format!("arch = \"{a}\"\n"));
-    PlatformProfile::from_toml(&format!(
-        "platform = \"linux\"\n{arch}[backends]\nours = [\"native\", \"wasm\", \"remote\", \"data\"]\nthird-party = []\n"
-    ))
-    .expect("profile")
-}
-
-fn offer(values: &[(&str, &str)], releases: &str) -> SoftwareOffer {
-    let xml = with_releases("3", values, releases);
-    common::read(&xml).expect("reads").offers.remove(0)
-}
-
-fn stable(version: &str, artifacts: &[(&str, &str)]) -> String {
-    release(version, "stable", artifacts)
-}
 
 #[test]
 fn native_and_wasm_need_an_artifact_of_the_chosen_release_for_the_platform() {
@@ -73,86 +48,6 @@ fn native_and_wasm_need_an_artifact_of_the_chosen_release_for_the_platform() {
             choose_backend(&unnamed, &profile(None), OURS),
             Err(NotReady::NoArtifactForPlatform),
             "a platform independent artifact is not an artifact for the platform"
-        );
-    }
-}
-
-#[test]
-fn the_arch_must_agree_when_the_profile_names_one() {
-    let artifacts = stable("1.0", &[("linux", "x86_64")]);
-    let package = offer(&NATIVE, &artifacts);
-    assert_eq!(
-        choose_backend(&package, &profile(Some("x86_64")), OURS),
-        Ok(Backend::Native),
-        "control: the same arch"
-    );
-    assert_eq!(
-        choose_backend(&package, &profile(Some("aarch64")), OURS),
-        Err(NotReady::NoArtifactForPlatform),
-        "an artifact of another arch"
-    );
-    assert_eq!(
-        choose_backend(&package, &profile(None), OURS),
-        Ok(Backend::Native),
-        "control: a profile without an arch accepts every arch"
-    );
-    let two = offer(
-        &NATIVE,
-        &stable("1.0", &[("linux", "x86_64"), ("linux", "aarch64")]),
-    );
-    assert_eq!(
-        choose_backend(&two, &profile(Some("aarch64")), OURS),
-        Ok(Backend::Native),
-        "control: one of two artifacts fits"
-    );
-    // the words are compared as words: no joined string, no part match
-    let triple = offer(&NATIVE, &stable("1.0", &[("linux", "x86_64-linux-gnu")]));
-    assert_eq!(
-        choose_backend(&triple, &profile(Some("x86_64")), OURS),
-        Err(NotReady::NoArtifactForPlatform)
-    );
-}
-
-/// The value of a schema 1 style artifact: a platform and no arch (a schema 2 or 3 file always pairs the two words).
-fn without_arch(mut package: SoftwareOffer) -> SoftwareOffer {
-    for release in &mut package.releases {
-        for artifact in &mut release.artifacts {
-            artifact.arch = None;
-        }
-    }
-    package
-}
-
-#[test]
-fn an_artifact_without_an_arch_never_fits_a_profile_that_names_one() {
-    for values in [&NATIVE[..], &WASM[..]] {
-        let word = if values == &NATIVE[..] {
-            Backend::Native
-        } else {
-            Backend::Wasm
-        };
-        let artifacts = stable("1.0", &[("linux", "x86_64")]);
-        assert_eq!(
-            choose_backend(&offer(values, &artifacts), &profile(Some("x86_64")), OURS),
-            Ok(word),
-            "control: the artifact names the matching arch"
-        );
-        let unknown = without_arch(offer(values, &artifacts));
-        assert_eq!(
-            choose_backend(&unknown, &profile(Some("x86_64")), OURS),
-            Err(NotReady::NoArtifactForPlatform),
-            "raised: no arch on the artifact, the profile names one"
-        );
-        assert_eq!(
-            choose_backend(&unknown, &profile(None), OURS),
-            Ok(word),
-            "control: the profile names no arch, the platform alone decides"
-        );
-        let mixed = without_arch(offer(values, &stable("1.0", &[("linux", "x86_64")])));
-        assert_eq!(
-            choose_backend(&mixed, &profile(None), OURS),
-            Ok(word),
-            "control: no arch on either side"
         );
     }
 }
@@ -226,25 +121,4 @@ fn data_and_remote_need_no_artifact() {
         choose_backend(&remote, &profile(None), OURS),
         Ok(Backend::Remote)
     );
-}
-
-#[test]
-fn the_profile_arch_is_a_plain_word_and_optional() {
-    let text = |arch: &str| {
-        format!("platform = \"linux\"\narch = {arch}\n[backends]\nours = []\nthird-party = []\n")
-    };
-    assert_eq!(
-        PlatformProfile::from_toml(&text("\"x86_64\""))
-            .expect("reads")
-            .arch
-            .as_deref(),
-        Some("x86_64")
-    );
-    for bad in ["\"x86 64\"", "5", "[\"a\"]", "\"\""] {
-        assert_eq!(
-            PlatformProfile::from_toml(&text(bad)),
-            Err(fs_format_package_catalog::ProfileError::BadValue { key: "arch" }),
-            "{bad}"
-        );
-    }
 }
