@@ -6,18 +6,24 @@ use std::fs;
 use std::path::Path;
 
 fn sources() -> Vec<(String, String)> {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut out = Vec::new();
+    collect(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut out);
+    out
+}
+
+/// Every `.rs` file under `dir`, module directories included.
+fn collect(dir: &Path, out: &mut Vec<(String, String)>) {
     for entry in fs::read_dir(dir).expect("src") {
         let path = entry.expect("entry").path();
-        if path.extension().is_some_and(|e| e == "rs") {
+        if path.is_dir() {
+            collect(&path, out);
+        } else if path.extension().is_some_and(|e| e == "rs") {
             out.push((
                 path.display().to_string(),
                 fs::read_to_string(&path).expect("reads"),
             ));
         }
     }
-    out
 }
 
 #[test]
