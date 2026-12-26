@@ -66,8 +66,8 @@ pub use backend::{
 pub use components::{
     ChainBound, Chosen, ComponentEntry, ComponentId, ComponentRegistry, ComponentVersion,
     MAX_COMPONENT_ID_BYTES, MAX_COMPONENTS, MAX_FALLBACK_CHAIN, MAX_REGISTRY_BYTES, MAX_RENDERERS,
-    MAX_WALK_NODES, NotAvailable, NotAvailableReason, RegistryError, RegistryFinding, Renderer,
-    check_registry, fallback_chain,
+    MAX_REQUIRES, MAX_WALK_NODES, NotAvailable, NotAvailableReason, RegistryError, RegistryFinding,
+    Renderer, check_registry, fallback_chain,
 };
 pub use declared::{DeclaredField, DeclaredKind, DeclaredUse, SoftwareDeclared};
 pub use error::{Field, ParseError, Place};
