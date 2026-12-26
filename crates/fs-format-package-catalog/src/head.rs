@@ -13,8 +13,11 @@ use crate::serial::Serial;
 pub enum Schema {
     /// Format 1 (no `fs-schema`, or `fs-schema="1"`).
     One,
-    /// Format 2.
+    /// Format 2: `fs-issued` and `fs-expires` required; an artifact names `arch` and `platform` as two words.
     Two,
+    /// Format 3: everything of format 2, plus the optional backend values of an offer (`fs:backends` and its parts). Readers
+    /// of the earlier crate versions refuse `fs-schema="3"` (`UnknownSchema`): fail closed.
+    Three,
 }
 
 /// What the root element says.
@@ -27,7 +30,7 @@ pub struct CatalogHead {
     /// the value is the same instant in milliseconds, within the years 0 to 9999.
     pub expires: Option<Utc>,
     /// `fs-issued`: the instant the catalog was issued (Unix seconds in the file, same conversion and refusals as
-    /// `fs-expires`); `None` when not written. Schema 2 always has `Some` here and in `expires`, and the expiry is after
+    /// `fs-expires`); `None` when not written. Schema 2 and 3 always has `Some` here and in `expires`, and the expiry is after
     /// the issue; schema 1 may omit both and then has NO protection against a frozen (replayed, never expiring) catalog.
     pub issued: Option<Utc>,
     /// `fs-schema`.
@@ -37,8 +40,8 @@ pub struct CatalogHead {
 }
 
 impl CatalogHead {
-    /// `(issued, expires)` when both are written: always `Some` for schema 2 (the parse refuses a schema 2 file without
-    /// them, or with an expiry not after the issue), `None` for a schema 1 file that lacks one of them. Only READ: the
+    /// `(issued, expires)` when both are written: always `Some` for schema 2 and 3 (the parse refuses a schema 2 file without
+    /// them, or with an expiry not after the issue; the same for schema 3), `None` for a schema 1 file that lacks one of them. Only READ: the
     /// caller compares it with its clock.
     #[must_use]
     pub fn freshness(&self) -> Option<(Utc, Utc)> {
@@ -91,6 +94,7 @@ pub(crate) fn head(
     let schema = match other(SCHEMA) {
         None | Some("1") => Schema::One,
         Some("2") => Schema::Two,
+        Some("3") => Schema::Three,
         Some(written) => {
             return Err(ParseError::UnknownSchema {
                 written: cut(written, 32),
@@ -108,7 +112,7 @@ pub(crate) fn head(
                 .and_then(instant)
         })
         .transpose()?;
-    if schema == Schema::Two {
+    if schema >= Schema::Two {
         let (Some(issued), Some(expires)) = (issued, expires) else {
             return Err(if issued.is_none() {
                 ParseError::MissingIssued

@@ -27,6 +27,11 @@ pub enum LeftOutReason {
     DeclaredRefused,
     /// A `<requires><id>` that cannot be carried: the offer has `Requires::NotCarried`.
     RequirementRefused,
+    /// An artifact of a schema 2 or 3 file with only one of `arch` and `platform`: the two come together or not at all.
+    ArtifactArchPlatformUnpaired,
+    /// An artifact of a schema 2 or 3 file whose `arch` or `platform` is not a plain word (the shape of a word: letters, digits,
+    /// `-` `_` `.`, a letter first, at most 64 bytes). Foreign triples are never read as words: the consumer maps them from data.
+    ArtifactBadArchPlatform,
     /// A custom value under the reserved key `requires/id`.
     ReservedKey,
 }

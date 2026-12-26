@@ -40,14 +40,21 @@ pub fn read_with(xml: &str, limits: &CatalogLimits) -> Result<Catalog, ParseErro
     parse(xml.as_bytes(), limits)
 }
 
-/// The format-2 example of the catalog repository with the two attributes schema 2 now needs (`fs-issued`, and an
-/// `fs-expires` after it): the committed copy is unchanged and has neither, see `tests/data/README.md`.
+/// The format-2 example of the catalog repository as this crate reads it: `tests/data/catalog.example.schema-2.xml`, the committed
+/// copy with the three changes that schema 2 needs (see `tests/data/README.md`: `fs-issued` and an `fs-expires` after it, and
+/// `arch` + `platform` as two words per artifact). The unchanged copy stays in `catalog.example.xml`.
 pub fn example_with_freshness() -> Vec<u8> {
-    let example = include_str!("../data/catalog.example.xml");
-    let fixed = example.replace("fs-expires=\"0\"", "fs-issued=\"0\" fs-expires=\"1\"");
-    assert_ne!(
-        fixed, example,
-        "the root attributes of the example are as expected"
+    let fixed = include_str!("../data/catalog.example.schema-2.xml");
+    let original = include_str!("../data/catalog.example.xml");
+    let again = original
+        .replace("fs-expires=\"0\"", "fs-issued=\"0\" fs-expires=\"1\"")
+        .replace(
+            "platform=\"x86_64-linux-gnu\"",
+            "arch=\"x86_64\" platform=\"linux\"",
+        );
+    assert_eq!(
+        again, fixed,
+        "the schema 2 copy is the original with the documented replacements only"
     );
-    fixed.into_bytes()
+    fixed.as_bytes().to_vec()
 }

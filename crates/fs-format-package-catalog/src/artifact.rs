@@ -5,6 +5,7 @@ use fs_format_appstream::{Artifact, Custom};
 
 use crate::error::{Field, ParseError};
 use crate::left_out::LeftOutReason;
+use crate::platform_words;
 use crate::scope::Scope;
 use crate::sha256::Sha256;
 
@@ -12,8 +13,13 @@ use crate::sha256::Sha256;
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct OfferArtifact {
-    /// `platform` (`x86_64-linux-gnu`); `None` = fits any machine.
+    /// Schema 1: `platform` as written (`x86_64-linux-gnu`), `None` = fits any machine. Schema 2 and 3: the NAME of a node of
+    /// the OS tree (`linux`, `fedora`, `macos`), a plain word as written, no list here; `None` together with `arch` = platform
+    /// independent. The consumer validates the word against its OS data and never uses it as a path or a command.
     pub platform: Option<String>,
+    /// Schema 2 and 3: the machine word (`x86_64`, `aarch64`) as written, a plain word, no list here; `Some` exactly when
+    /// `platform` is `Some`. Always `None` in schema 1 (the attribute is not part of that format and is not read).
+    pub arch: Option<String>,
     /// The packaging: `fs-format` on the artifact, else the offer's `fs:format`, else `tar.gz`.
     pub format: String,
     /// Every `<location>`, in file order (at least one).
@@ -49,6 +55,10 @@ pub(crate) fn artifact(
     if let Some(text) = &written.fs_signature {
         scope.text(Field::Artifact, text)?;
     }
+    let words = match platform_words::read(scope.schema, written) {
+        Ok(words) => words,
+        Err(reason) => return Ok(Err(reason)),
+    };
     if written.locations.is_empty() {
         return Ok(Err(LeftOutReason::ArtifactWithoutLocation));
     }
@@ -79,7 +89,8 @@ pub(crate) fn artifact(
             .flatten()
     };
     Ok(Ok(OfferArtifact {
-        platform: written.platform.clone(),
+        platform: words.platform,
+        arch: words.arch,
         format: written
             .fs_format
             .as_deref()

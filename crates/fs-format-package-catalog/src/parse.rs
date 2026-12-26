@@ -76,6 +76,7 @@ pub fn parse(bytes: &[u8], limits: &CatalogLimits) -> Result<Catalog, ParseError
             component: index,
             id: None,
             limits,
+            schema: head.schema,
         };
         let found = offer(&mut scope, component, &mut left_out)?;
         if let Some(&earlier) = first.get(found.id.as_str()) {

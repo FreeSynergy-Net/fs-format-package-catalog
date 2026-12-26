@@ -2,6 +2,7 @@
 //! same place; plus the bound checks that every part uses.
 
 use crate::error::{Field, ParseError, Place};
+use crate::head::Schema;
 use crate::limits::CatalogLimits;
 
 /// One component during its read.
@@ -9,6 +10,7 @@ pub(crate) struct Scope<'a> {
     pub(crate) component: usize,
     pub(crate) id: Option<String>,
     pub(crate) limits: &'a CatalogLimits,
+    pub(crate) schema: Schema,
 }
 
 impl Scope<'_> {

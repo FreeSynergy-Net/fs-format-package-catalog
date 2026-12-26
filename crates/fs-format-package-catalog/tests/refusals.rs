@@ -87,7 +87,7 @@ fn serial_rows_and_controls() {
 
 #[test]
 fn unknown_schema_is_refused_and_known_ones_read() {
-    for written in ["3", "0", "x", " 2", "02", ""] {
+    for written in ["4", "0", "x", " 2", "02", ""] {
         let xml = catalog(&format!("fs-serial=\"1\" fs-schema=\"{written}\""), "");
         assert_eq!(
             read(&xml),
@@ -107,7 +107,7 @@ fn unknown_schema_is_refused_and_known_ones_read() {
             written: "9".repeat(32)
         })
     );
-    for known in ["1", "2"] {
+    for known in ["1", "2", "3"] {
         assert!(
             read(&catalog(
                 &format!("fs-serial=\"1\" fs-schema=\"{known}\" fs-issued=\"1\" fs-expires=\"2\""),
