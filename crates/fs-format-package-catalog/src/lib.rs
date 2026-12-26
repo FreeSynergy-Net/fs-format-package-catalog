@@ -52,6 +52,7 @@ mod texts;
 mod write;
 mod write_backends;
 mod write_bounds;
+mod write_chars;
 mod write_offer;
 mod write_release;
 

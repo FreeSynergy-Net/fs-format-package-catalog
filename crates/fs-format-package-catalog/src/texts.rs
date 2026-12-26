@@ -29,6 +29,12 @@ impl Texts {
             .map(|(_, text)| text.as_str())
     }
 
+    /// Texts from pairs, for the rows of this crate (a value of this type is otherwise only read).
+    #[cfg(test)]
+    pub(crate) fn from_entries(entries: Vec<(Option<String>, String)>) -> Self {
+        Self { entries }
+    }
+
     /// No text with any content.
     #[must_use]
     pub fn is_blank(&self) -> bool {

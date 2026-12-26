@@ -21,6 +21,7 @@ use crate::head::{CatalogHead, Schema};
 use crate::limits::CatalogLimits;
 use crate::parse::Catalog;
 use crate::write_bounds::check_bounds;
+use crate::write_chars::check_characters;
 use crate::write_offer::component;
 
 /// Why a catalog cannot be written.
@@ -74,6 +75,9 @@ pub enum WriteRefusal {
     ArchPlatformUnpaired,
     /// A backend value that does not read back (an empty list, a word that is no plain word, a part that is missing).
     BackendsNotWritable,
+    /// A text holds a character that XML 1.0 cannot carry in any form (a control character below U+0020 other than tab, line
+    /// feed and carriage return, or U+FFFE, U+FFFF): the writer never writes invalid XML.
+    CharacterNotInXml,
 }
 
 fn seconds(at: Option<fs_core_time::Utc>) -> Result<Option<u64>, WriteError> {
@@ -110,6 +114,7 @@ fn root(head: &CatalogHead) -> Result<Collection, WriteError> {
 /// A [`WriteError`]: the value holds something that cannot be written or would not read back, a count or text is over the
 /// bound, or the output is larger than `limits.max_bytes()`.
 pub fn write(catalog: &Catalog, limits: &CatalogLimits) -> Result<Vec<u8>, WriteError> {
+    check_characters(catalog)?;
     check_bounds(catalog, limits)?;
     let mut collection = root(&catalog.head)?;
     for (index, offer) in catalog.offers.iter().enumerate() {
