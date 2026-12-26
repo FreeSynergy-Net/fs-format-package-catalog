@@ -22,8 +22,9 @@
 //! The crate COMPUTES the SHA-256 of the exact input bytes ([`Catalog::digest`]) as information and self-check, never as
 //! a trust input (the digest of a trust decision comes from the verify side); comparing it with a vouch is the caller's.
 //! A schema 2 or 3 file must carry `fs-issued` and `fs-expires` (expiry after issue); a schema 1 file may omit both and then
-//! has no protection against a frozen, replayed catalog ([`CatalogHead::freshness`]). Which release is newest, which artifact fits a
-//! machine, and whether an offer is installable are the consumer's questions.
+//! has no protection against a frozen, replayed catalog ([`CatalogHead::freshness`]). Which release is the one to install is
+//! answered by [`chosen_release`] (used by [`choose_backend`] and [`platform_ready`]); matching `platform` along the OS tree and
+//! the other questions of installability are the consumer's.
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
@@ -71,7 +72,7 @@ pub use offer::SoftwareOffer;
 pub use offer_parts::{Icon, OfferKind};
 pub use parse::{Catalog, parse};
 pub use profile::{MAX_PROFILE_BYTES, PlatformProfile, ProfileError, PublisherClass};
-pub use ready::{NotReady, choose_backend, needs_native, platform_ready};
+pub use ready::{NotReady, choose_backend, chosen_release, needs_native, platform_ready};
 pub use release::OfferRelease;
 pub use requires::{Compare, Requirement, Requires};
 pub use sandbox::Sandbox;

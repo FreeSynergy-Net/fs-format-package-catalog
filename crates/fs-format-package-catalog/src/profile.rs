@@ -6,6 +6,7 @@
 //! ```toml
 //! platform = "ios"            # the name of an OS tree node, a plain word
 //! wasm-runtime = "webkit"     # optional: the runtime that runs `wasm` on this platform
+//! arch = "aarch64"           # optional: the machine word of this device; when named, an artifact with another `arch` does not fit
 //! sandbox = "app-sandbox"     # optional: the OS sandbox third-party native code runs in (a CLOSED set, see below)
 //! [backends]
 //! ours = ["native", "wasm", "remote", "data"]
@@ -58,6 +59,9 @@ pub struct PlatformProfile {
     pub ours: Vec<Backend>,
     /// Backends allowed for third-party packages, in file order.
     pub third_party: Vec<Backend>,
+    /// The machine word of the device (a plain word, as the artifact `arch` is written), when the profile names it: an artifact
+    /// that carries an `arch` must then carry exactly this one. Without it every `arch` of an artifact fits.
+    pub arch: Option<String>,
     /// The runtime that runs `wasm` here, when named.
     pub wasm_runtime: Option<String>,
     /// The OS sandbox for third-party native code, when named (a closed set). Without it third-party `native` is refused
@@ -183,7 +187,10 @@ impl PlatformProfile {
                 .map_err(|error: toml::de::Error| ProfileError::NotToml {
                     message: error.message().to_owned(),
                 })?;
-        only_keys(&table, &["platform", "wasm-runtime", "sandbox", "backends"])?;
+        only_keys(
+            &table,
+            &["platform", "arch", "wasm-runtime", "sandbox", "backends"],
+        )?;
         let Some(toml::Value::Table(lists)) = table.get("backends") else {
             return Err(ProfileError::Missing { key: "backends" });
         };
@@ -194,6 +201,7 @@ impl PlatformProfile {
             platform,
             ours: backends(lists, "ours")?,
             third_party: backends(lists, "third-party")?,
+            arch: word(&table, "arch")?,
             wasm_runtime: word(&table, "wasm-runtime")?,
             sandbox: sandbox(&table)?,
         })

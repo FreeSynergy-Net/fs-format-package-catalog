@@ -11,6 +11,25 @@ pub const DIGEST: &str = "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd
 
 /// A catalog of `schema` with one offer `a` whose `<custom>` holds `values` (key, value) and a second plain offer `b`.
 pub fn with(schema: &str, values: &[(&str, &str)]) -> String {
+    with_releases(schema, values, "")
+}
+
+/// One `<release>` of `version` (`kind` = the `type` attribute, e.g. `stable` or `development`) with one artifact per
+/// `(platform, arch)` pair.
+pub fn release(version: &str, kind: &str, artifacts: &[(&str, &str)]) -> String {
+    let mut out = format!("<release version=\"{version}\" type=\"{kind}\"><artifacts>");
+    for (platform, arch) in artifacts {
+        let _ = write!(
+            out,
+            "<artifact type=\"binary\" platform=\"{platform}\" arch=\"{arch}\"><location>https://x/{version}-{platform}-{arch}.tar.gz</location><checksum type=\"sha256\">{DIGEST}</checksum><size type=\"download\">10</size></artifact>"
+        );
+    }
+    out.push_str("</artifacts></release>");
+    out
+}
+
+/// `with`, plus the `<releases>` element `releases` holds (the `<release>` elements, in file order; empty = none).
+pub fn with_releases(schema: &str, values: &[(&str, &str)], releases: &str) -> String {
     let mut custom = String::new();
     for (k, v) in values {
         let _ = write!(custom, "<value key=\"{k}\">{v}</value>");
@@ -22,7 +41,17 @@ pub fn with(schema: &str, values: &[(&str, &str)]) -> String {
     };
     let body = format!(
         "{}{}",
-        component("a", &format!("<custom>{custom}</custom>")),
+        component(
+            "a",
+            &format!(
+                "{}<custom>{custom}</custom>",
+                if releases.is_empty() {
+                    String::new()
+                } else {
+                    format!("<releases>{releases}</releases>")
+                }
+            )
+        ),
         component("b", "")
     );
     catalog(&attributes, &body)

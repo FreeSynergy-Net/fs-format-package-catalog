@@ -4,13 +4,18 @@
 //!
 //! What "the artifact exists" means (decided here, in one place): `data` has no code and `remote` runs on a server, so both
 //! exist on every platform; `native` and `wasm` exist where `fs:platforms.<backend>` names the platform of the profile, by
-//! exact name (matching along the OS tree is the consumer's, it holds the tree).
+//! exact name (matching along the OS tree is the consumer's, it holds the tree), AND the CHOSEN release ([`chosen_release`]: the
+//! newest installable one) has an artifact whose `platform` is the platform of the profile, by exact name; when the profile
+//! names an `arch` and the artifact carries one, the two are equal too. Words are compared as words, never as a joined string.
 
 use std::fmt;
 
 use crate::backend::Backend;
+use fs_format_appstream::VersionOrder;
+
 use crate::offer::SoftwareOffer;
 use crate::profile::{PlatformProfile, PublisherClass};
+use crate::release::OfferRelease;
 
 /// Why no backend of a package can run under a profile: the line the installer shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,7 +24,8 @@ pub enum NotReady {
     NoBackendsDeclared,
     /// None of the declared backends is allowed for this publisher class on this platform.
     NoAllowedBackend,
-    /// A backend is allowed, but the package has no artifact for the platform (`native`, `wasm` without the platform named).
+    /// A backend is allowed, but the package has no artifact for the platform: `native` or `wasm` without the platform named,
+    /// or the chosen release has no artifact whose `platform` (and `arch`, when the profile names one) fits.
     NoArtifactForPlatform,
     /// Third-party `native` is allowed by the profile but the profile names no sandbox for it.
     NativeNeedsSandbox,
@@ -55,10 +61,44 @@ pub fn needs_native(offer: &SoftwareOffer) -> bool {
         .is_some_and(|b| b.order().all(|backend| backend == Backend::Native))
 }
 
+/// The release that is meant when a package is installed: the newest by the `AppStream` version order among the releases that
+/// are not `development` or snapshot and have at least one artifact; of equal versions the first in file order. A version the
+/// order cannot place is skipped (never guessed). `None` when no release qualifies.
+#[must_use]
+pub fn chosen_release(offer: &SoftwareOffer) -> Option<&OfferRelease> {
+    let mut best: Option<(&OfferRelease, VersionOrder)> = None;
+    for release in &offer.releases {
+        if release.development || release.artifacts.is_empty() {
+            continue;
+        }
+        let Ok(order) = VersionOrder::parse(&release.version) else {
+            continue;
+        };
+        if best.as_ref().is_none_or(|(_, newest)| order > *newest) {
+            best = Some((release, order));
+        }
+    }
+    best.map(|(release, _)| release)
+}
+
+/// True when the chosen release has an artifact for the platform (and the machine word, when both sides name one) of `profile`.
+fn artifact_fits(offer: &SoftwareOffer, profile: &PlatformProfile) -> bool {
+    chosen_release(offer).is_some_and(|release| {
+        release.artifacts.iter().any(|artifact| {
+            artifact.platform.as_deref() == Some(profile.platform.as_str())
+                && match (&profile.arch, &artifact.arch) {
+                    (Some(wanted), Some(written)) => wanted == written,
+                    _ => true,
+                }
+        })
+    })
+}
+
 /// The first backend, in the package's order, that the profile allows for `class` and whose artifact exists on the platform.
 ///
 /// # Errors
-/// [`NotReady`] with the most telling reason: the sandbox first (it names a fix), then the missing artifact, then that nothing
+/// [`NotReady`] with the most telling reason: the sandbox first (it names a fix), then the missing artifact (of the platform
+/// named for the backend, or of the chosen release), then that nothing
 /// is allowed, and at the start that nothing is declared.
 pub fn choose_backend(
     offer: &SoftwareOffer,
@@ -83,6 +123,7 @@ pub fn choose_backend(
             Backend::Data | Backend::Remote => true,
             Backend::Native | Backend::Wasm => {
                 backends.platforms(backend).contains(&profile.platform)
+                    && artifact_fits(offer, profile)
             }
         };
         if exists {

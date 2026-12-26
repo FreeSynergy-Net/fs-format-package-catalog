@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::schema3::{DIGEST as SHA, with};
+use common::schema3::{DIGEST as SHA, release, with_releases};
 use fs_format_package_catalog::{
     Backend, NotReady, PlatformProfile, PublisherClass, SoftwareOffer, choose_backend,
     platform_ready,
@@ -21,7 +21,8 @@ fn linux() -> PlatformProfile {
 
 /// The first offer of a schema 3 catalog with these custom values.
 fn offer(values: &[(&str, &str)]) -> SoftwareOffer {
-    let xml = with("3", values);
+    let artifacts = [("ios", "arm64"), ("linux", "x86_64"), ("windows", "x86_64")];
+    let xml = with_releases("3", values, &release("1.0", "stable", &artifacts));
     common::read(&xml).expect("reads").offers.remove(0)
 }
 
