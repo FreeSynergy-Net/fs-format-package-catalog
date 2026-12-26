@@ -29,8 +29,8 @@ fn a_child_with_a_present_parent_reads_checks_and_is_chosen() {
         reg.get(&id("kanban")).expect("entry").requires(),
         [id("lists")]
     );
-    assert!(reg.get(&id("lists")).expect("entry").requires().is_empty());
-    assert!(check_registry(&reg).is_empty());
+    assert_eq!(reg.get(&id("lists")).expect("entry").requires(), []);
+    assert_eq!(check_registry(&reg), Vec::new());
     let chosen = fallback_chain(&reg, &id("kanban"), &renderer("blinc"), &all).expect("chosen");
     assert_eq!(chosen.component, id("kanban"));
 }
@@ -43,7 +43,7 @@ fn a_missing_parent_is_refused() {
         row("ghost", "blinc", None),
         row_requiring("kanban", "blinc", "ghost"),
     ];
-    assert!(codes(&text(3, &control)).is_empty());
+    assert_eq!(codes(&text(3, &control)), Vec::<&str>::new());
 }
 
 #[test]
@@ -64,7 +64,7 @@ fn a_cycle_and_a_self_cycle_are_refused() {
     let found = check_registry(&registry(&text(3, &three)));
     assert_eq!(found.len(), 2, "b and c cycle, a only hangs on the ring");
     let control = vec![row_requiring("a", "blinc", "b"), row("b", "blinc", None)];
-    assert!(codes(&text(3, &control)).is_empty());
+    assert_eq!(codes(&text(3, &control)), Vec::<&str>::new());
 }
 
 #[test]
@@ -140,8 +140,11 @@ fn the_requires_list_is_bounded_and_every_id_is_validated() {
         ComponentRegistry::from_toml(&doubled).unwrap_err(),
         RegistryError::BadValue { key: "requires" }
     );
-    let wrong_type =
-        text(3, &[row("a", "blinc", None)]).replacen("renderers", "requires = \"b\"\nrenderers", 1);
+    let wrong_type = text(3, &[row("a", "blinc", None)]).replacen(
+        "contract_version",
+        "requires = \"b\"\ncontract_version",
+        1,
+    );
     assert_eq!(
         ComponentRegistry::from_toml(&wrong_type).unwrap_err(),
         RegistryError::BadValue { key: "requires" }
