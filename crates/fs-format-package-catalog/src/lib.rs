@@ -4,7 +4,16 @@
 //!
 //! The XML is read by `fs-format-appstream` (its bounded reader for foreign data); this crate adds only what is
 //! particular to the catalog. It is PURE: [`parse`] takes bytes and [`CatalogLimits`] and returns a [`Catalog`] or one
-//! [`ParseError`]; it reads no clock, no file and no network.
+//! [`ParseError`]; it reads no clock, no file and no network. [`write`] is its mirror: a [`Catalog`] back to bytes, the
+//! same value reads back.
+//!
+//! # Schemas
+//! 1: no `fs-schema`. 2: `fs-issued` and `fs-expires` required; an artifact names `arch` and `platform` as two plain
+//! words (both or neither; the consumer validates them against its OS data, a foreign triple is mapped there). 3: schema 2
+//! plus the backend values of an offer (`fs:backends` and its parts); in a schema 1 or 2 file they refuse the whole
+//! catalog, and the readers of the earlier crate versions refuse `fs-schema="3"` (fail closed). The derived answers
+//! ([`needs_native`], [`platform_ready`], [`choose_backend`]) are computed from the declared values and a
+//! [`PlatformProfile`] (data), never stored in a file.
 //!
 //! # What is NOT done here
 //! No signature check, no digest against a vouch, no trust decision: hand only bytes that the trust objects accepted, or
@@ -12,7 +21,7 @@
 //! are READ and returned; comparing the serial with the last accepted one and the expiry with the clock is the caller's.
 //! The crate COMPUTES the SHA-256 of the exact input bytes ([`Catalog::digest`]) as information and self-check, never as
 //! a trust input (the digest of a trust decision comes from the verify side); comparing it with a vouch is the caller's.
-//! A schema 2 file must carry `fs-issued` and `fs-expires` (expiry after issue); a schema 1 file may omit both and then
+//! A schema 2 or 3 file must carry `fs-issued` and `fs-expires` (expiry after issue); a schema 1 file may omit both and then
 //! has no protection against a frozen, replayed catalog ([`CatalogHead::freshness`]). Which release is newest, which artifact fits a
 //! machine, and whether an offer is installable are the consumer's questions.
 #![deny(missing_docs)]
