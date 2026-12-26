@@ -45,5 +45,8 @@ fn leading_zeros_are_still_accepted() {
     for attribute in ["fs-serial", "fs-expires", "fs-issued"] {
         assert!(root_with(attribute, "007").is_ok(), "{attribute}: 007");
     }
-    assert_eq!(root_with("fs-serial", "007").expect("reads").serial.get(), 7);
+    assert_eq!(
+        root_with("fs-serial", "007").expect("reads").serial.get(),
+        7
+    );
 }
