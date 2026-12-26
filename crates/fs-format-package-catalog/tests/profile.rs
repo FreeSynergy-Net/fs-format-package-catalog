@@ -2,7 +2,7 @@
 //! the two profile files of the tests (iOS and Linux).
 
 use fs_format_package_catalog::{
-    Backend, MAX_PROFILE_BYTES, PlatformProfile, ProfileError, PublisherClass,
+    Backend, MAX_PROFILE_BYTES, PlatformProfile, ProfileError, PublisherClass, Sandbox,
 };
 
 const IOS: &str = include_str!("data/profiles/ios.toml");
@@ -28,7 +28,7 @@ fn the_ios_and_linux_profiles_read() {
         [Backend::Wasm, Backend::Remote, Backend::Data]
     );
     let linux = PlatformProfile::from_toml(LINUX).expect("linux reads");
-    assert_eq!(linux.sandbox.as_deref(), Some("landlock-seccomp"));
+    assert_eq!(linux.sandbox, Some(Sandbox::LandlockSeccomp));
     assert_eq!(linux.allowed(PublisherClass::ThirdParty).len(), 4);
 }
 
@@ -166,4 +166,68 @@ fn a_profile_that_names_no_sandbox_still_reads_third_party_native_is_refused_whe
     let text = profile("", "[\"native\"]", "[\"native\"]");
     let read = PlatformProfile::from_toml(&text).expect("reads");
     assert_eq!(read.sandbox, None);
+}
+
+#[test]
+fn the_sandbox_is_a_closed_set_each_word_reads_and_each_unknown_word_refuses_the_profile() {
+    let words = [
+        ("landlock-seccomp", Sandbox::LandlockSeccomp),
+        ("bubblewrap", Sandbox::Bubblewrap),
+        ("app-sandbox", Sandbox::AppSandbox),
+        ("appcontainer", Sandbox::AppContainer),
+        ("android-isolated", Sandbox::AndroidIsolated),
+    ];
+    assert_eq!(
+        words.len(),
+        Sandbox::ALL.len(),
+        "the set has these five words"
+    );
+    for (word, expected) in words {
+        let read =
+            PlatformProfile::from_toml(&profile(&format!("sandbox = \"{word}\""), "[]", "[]"))
+                .unwrap_or_else(|error| panic!("control: {word} reads: {error}"));
+        assert_eq!(read.sandbox, Some(expected));
+        assert_eq!(expected.word(), word);
+    }
+    for typo in [
+        "landlock",
+        "landlock_seccomp",
+        "Bubblewrap",
+        "APP-SANDBOX",
+        "app-sandbox2",
+        "none",
+        "bubblewrap-x",
+        "android",
+        "firejail",
+    ] {
+        let got = PlatformProfile::from_toml(&profile(
+            &format!("sandbox = \"{typo}\""),
+            "[\"native\"]",
+            "[\"native\"]",
+        ));
+        assert_eq!(got, Err(ProfileError::UnknownSandbox), "{typo}");
+    }
+}
+
+#[test]
+fn the_refusal_of_an_unknown_sandbox_does_not_echo_the_word() {
+    let secret = "not-a-sandbox-word-9d1f";
+    let error =
+        PlatformProfile::from_toml(&profile(&format!("sandbox = \"{secret}\""), "[]", "[]"))
+            .expect_err("refused");
+    assert!(!format!("{error} {error:?}").contains(secret));
+    let control = PlatformProfile::from_toml(&profile("sandbox = \"bubblewrap\"", "[]", "[]"));
+    assert!(control.is_ok());
+}
+
+#[test]
+fn a_sandbox_that_is_not_text_is_a_bad_value_not_an_unknown_word() {
+    assert_eq!(
+        PlatformProfile::from_toml(&profile("sandbox = 5", "[]", "[]")),
+        Err(ProfileError::BadValue { key: "sandbox" })
+    );
+    assert_eq!(
+        PlatformProfile::from_toml(&profile("sandbox = \"\"", "[]", "[]")),
+        Err(ProfileError::BadValue { key: "sandbox" })
+    );
 }

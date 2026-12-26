@@ -45,6 +45,7 @@ mod profile;
 mod ready;
 mod release;
 mod requires;
+mod sandbox;
 mod scope;
 mod serial;
 mod sha256;
@@ -73,6 +74,7 @@ pub use profile::{MAX_PROFILE_BYTES, PlatformProfile, ProfileError, PublisherCla
 pub use ready::{NotReady, choose_backend, needs_native, platform_ready};
 pub use release::OfferRelease;
 pub use requires::{Compare, Requirement, Requires};
+pub use sandbox::Sandbox;
 pub use serial::Serial;
 pub use sha256::{NotSha256Hex, Sha256};
 pub use texts::Texts;

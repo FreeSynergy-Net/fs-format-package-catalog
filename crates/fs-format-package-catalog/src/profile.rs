@@ -6,16 +6,21 @@
 //! ```toml
 //! platform = "ios"            # the name of an OS tree node, a plain word
 //! wasm-runtime = "webkit"     # optional: the runtime that runs `wasm` on this platform
-//! sandbox = "app-sandbox"     # optional: the OS sandbox third-party native code runs in
+//! sandbox = "app-sandbox"     # optional: the OS sandbox third-party native code runs in (a CLOSED set, see below)
 //! [backends]
 //! ours = ["native", "wasm", "remote", "data"]
 //! third-party = ["wasm", "remote", "data"]
 //! ```
+//!
+//! `sandbox` is a CLOSED set ([`Sandbox`]): `landlock-seccomp`, `bubblewrap`, `app-sandbox`, `appcontainer`,
+//! `android-isolated`. A word outside it refuses the whole profile ([`ProfileError::UnknownSandbox`], the word is not echoed),
+//! so a typo can never quietly allow third-party native code. Adding a word to the set is a decision of the user.
 
 use std::fmt;
 
 use crate::backend::Backend;
 use crate::ids::is_word;
+use crate::sandbox::Sandbox;
 
 /// The largest profile file read.
 pub const MAX_PROFILE_BYTES: usize = 16 * 1024;
@@ -42,9 +47,9 @@ pub struct PlatformProfile {
     pub third_party: Vec<Backend>,
     /// The runtime that runs `wasm` here, when named.
     pub wasm_runtime: Option<String>,
-    /// The OS sandbox for third-party native code, when named. Without it third-party `native` is refused
+    /// The OS sandbox for third-party native code, when named (a closed set). Without it third-party `native` is refused
     /// (`native-needs-sandbox`).
-    pub sandbox: Option<String>,
+    pub sandbox: Option<Sandbox>,
 }
 
 /// Why a profile file is refused.
@@ -73,6 +78,9 @@ pub enum ProfileError {
         /// The key.
         key: &'static str,
     },
+    /// A `sandbox` word outside the closed set `landlock-seccomp | bubblewrap | app-sandbox | appcontainer | android-isolated`
+    /// (the word is not echoed).
+    UnknownSandbox,
     /// A backend word outside `native | wasm | remote | data`.
     UnknownBackend,
     /// A backend twice in one list.
@@ -87,6 +95,9 @@ impl fmt::Display for ProfileError {
             Self::UnknownKey { key } => write!(f, "unknown key {key:?}"),
             Self::Missing { key } => write!(f, "missing key {key}"),
             Self::BadValue { key } => write!(f, "bad value of {key}"),
+            Self::UnknownSandbox => f.write_str(
+                "a sandbox word outside landlock-seccomp, bubblewrap, app-sandbox, appcontainer, android-isolated",
+            ),
             Self::UnknownBackend => {
                 f.write_str("a backend word outside native, wasm, remote, data")
             }
@@ -116,6 +127,12 @@ fn word(table: &toml::Table, key: &'static str) -> Result<Option<String>, Profil
     }
 }
 
+fn sandbox(table: &toml::Table) -> Result<Option<Sandbox>, ProfileError> {
+    word(table, "sandbox")?
+        .map(|text| Sandbox::from_word(&text).ok_or(ProfileError::UnknownSandbox))
+        .transpose()
+}
+
 fn backends(table: &toml::Table, key: &'static str) -> Result<Vec<Backend>, ProfileError> {
     let Some(toml::Value::Array(items)) = table.get(key) else {
         return Err(if table.contains_key(key) {
@@ -143,7 +160,7 @@ impl PlatformProfile {
     ///
     /// # Errors
     /// A [`ProfileError`]: too big, not TOML, an unknown key, a missing `platform` or `[backends]` list, a value that is not a
-    /// plain word, an unknown or doubled backend word.
+    /// plain word, an unknown sandbox word, an unknown or doubled backend word.
     pub fn from_toml(text: &str) -> Result<Self, ProfileError> {
         if text.len() > MAX_PROFILE_BYTES {
             return Err(ProfileError::TooBig);
@@ -165,7 +182,7 @@ impl PlatformProfile {
             ours: backends(lists, "ours")?,
             third_party: backends(lists, "third-party")?,
             wasm_runtime: word(&table, "wasm-runtime")?,
-            sandbox: word(&table, "sandbox")?,
+            sandbox: sandbox(&table)?,
         })
     }
 
