@@ -100,9 +100,11 @@ pub(crate) fn head(
     let expires = collection.fs_expires.map(instant).transpose()?;
     let issued = other(ISSUED)
         .map(|written| {
-            written
-                .parse::<u64>()
-                .map_err(|_| ParseError::NotANumber { attribute: ISSUED })
+            // Digits only: `u64::from_str` would also take a leading `+`.
+            Some(written)
+                .filter(|w| !w.is_empty() && w.bytes().all(|b| b.is_ascii_digit()))
+                .and_then(|w| w.parse::<u64>().ok())
+                .ok_or(ParseError::NotANumber { attribute: ISSUED })
                 .and_then(instant)
         })
         .transpose()?;

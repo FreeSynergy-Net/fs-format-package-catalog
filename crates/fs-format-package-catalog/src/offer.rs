@@ -89,7 +89,7 @@ pub(crate) fn offer(
         releases.extend(release(scope, &component.custom, written, left_out)?);
     }
     let custom = custom(scope, component, left_out)?;
-    let (license, homepage, icon, media_types) = properties(scope, component)?;
+    let (license, homepage, icon, media_types) = properties(scope, component, left_out)?;
     let requires = requires(component, &id);
     if requires == Requires::NotCarried {
         left_out.push(LeftOut {

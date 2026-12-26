@@ -42,11 +42,23 @@ fn unusable_artifacts_are_left_out() {
     let source = good_one.replace("type=\"binary\"", "type=\"source\"");
     let no_location = good_one.replace("<location>https://x/a.tar.gz</location>", "");
     let bad_sha = good_one.replace(&"ab".repeat(32), &"AB".repeat(32));
+    let spaced_sha = good_one.replace(
+        &"ab".repeat(32),
+        &format!("{} {}", "ab".repeat(16), "ab".repeat(15)),
+    );
     let no_size = good_one.replace(
         "<size type=\"download\">10</size>",
         "<size type=\"download\">ten</size>",
     );
-    let all = [good_one.as_str(), &source, &no_location, &bad_sha, &no_size].concat();
+    let all = [
+        good_one.as_str(),
+        &source,
+        &no_location,
+        &bad_sha,
+        &spaced_sha,
+        &no_size,
+    ]
+    .concat();
     let xml = releases(&format!(
         "<release version=\"1\"><artifacts>{all}</artifacts></release>"
     ));
@@ -56,6 +68,7 @@ fn unusable_artifacts_are_left_out() {
         [
             LeftOutReason::SourceArtifact,
             LeftOutReason::ArtifactWithoutLocation,
+            LeftOutReason::ArtifactWithoutSha256,
             LeftOutReason::ArtifactWithoutSha256,
             LeftOutReason::ArtifactWithoutSize
         ]
@@ -148,4 +161,22 @@ fn requirements_are_carried_or_marked_not_carried() {
             Requires::NotCarried
         );
     }
+}
+
+/// The pilot reader trims the TEXT of `<checksum>` before this crate sees it, so white space around an artifact checksum
+/// never reaches the check here (a card for the pilot, CHECKLIST.md item 12). White space inside it is still a bad hash
+/// (row above), and an icon attribute is not trimmed by anybody (row in `freshness.rs`).
+#[test]
+fn white_space_around_an_artifact_checksum_is_already_trimmed_by_the_pilot_reader() {
+    let sha = "ab".repeat(32);
+    let spaced = artifact().replace(&sha, &format!(" \n{sha}\t "));
+    let xml = releases(&format!(
+        "<release version=\"1\"><artifacts>{spaced}</artifacts></release>"
+    ));
+    let catalog = read(&xml).expect("reads");
+    assert_eq!(catalog.left_out, []);
+    assert_eq!(
+        catalog.offers[0].releases[0].artifacts[0].sha256.to_hex(),
+        sha
+    );
 }

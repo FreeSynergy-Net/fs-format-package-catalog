@@ -4,11 +4,11 @@
 
 Pattern: Parser / Value Objects. Standard: AppStream (freedesktop) collection metadata with `<custom>` extensions. Licence: MIT OR Apache-2.0. Claude (Anthropic) helped write this code; it is checked by tests.
 
-## What the caller must still do (cards from the review of A4)
+## What the caller must still do
 
-1. C2: `Catalog::digest` is not a trust input; take the digest from the verify side and compare it there.
-2. K1: every URL (locations, signature, icon, homepage) is only text as written. Use https only, and trust a downloaded file only through its sha256 (and the signature), never through the address.
-3. K2: the icon `fs-sha256` is shape-checked like an artifact checksum (64 lower-case hex digits); an icon with another hash is not read. The caller still checks the downloaded icon against it.
-4. K3: sizes (`download_size`, `installed_size`) are claims of the file: never preallocate or trust them; bound the download by your own limit.
-5. K4: `fs:uses.` and `fs:fields.` (declared parts) are claims of the publisher, never grants: a module is not given a right because a catalog says it uses it.
-6. K5: `format` and `platform` are words as written, not a closed list here: the consumer maps them through its own closed list and never uses them as a path or a command.
+1. `Catalog::digest` is not a trust input; take the digest from the verify side and compare it there.
+2. Every URL (locations, signature, icon, homepage) is only text as written. Use https only, and trust a downloaded file only through its sha256 (and the signature), never through the address.
+3. The icon `fs-sha256` is shape-checked like an artifact checksum (exactly 64 lower-case hex digits, no surrounding white space); an icon with another hash is not read and is named in the left-out list (`IconBadSha256`). The caller still checks the downloaded icon against it.
+4. Sizes (`download_size`, `installed_size`) are claims of the file: never preallocate or trust them; bound the download by your own limit.
+5. `fs:uses.` and `fs:fields.` (declared parts) are claims of the publisher, never grants: a module is not given a right because a catalog says it uses it.
+6. `format` and `platform` are words as written, not a closed list here: the consumer maps them through its own closed list and never uses them as a path or a command.

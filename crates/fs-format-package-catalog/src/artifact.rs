@@ -18,7 +18,7 @@ pub struct OfferArtifact {
     pub format: String,
     /// Every `<location>`, in file order (at least one).
     pub locations: Vec<String>,
-    /// The `sha256` checksum, written as 64 lower-case hex digits.
+    /// The `sha256` checksum, written as exactly 64 lower-case hex digits (no surrounding white space).
     pub sha256: Sha256,
     /// `<size type="download">` in bytes.
     pub download_size: u64,
@@ -56,7 +56,7 @@ pub(crate) fn artifact(
         .checksums
         .iter()
         .find(|c| c.kind == "sha256")
-        .map(|c| c.value.trim())
+        .map(|c| c.value.as_str())
         .and_then(|value| Sha256::from_hex(value).ok());
     let Some(sha256) = sha256 else {
         return Ok(Err(LeftOutReason::ArtifactWithoutSha256));

@@ -14,8 +14,11 @@ pub enum LeftOutReason {
     SourceArtifact,
     /// An artifact without `<location>`.
     ArtifactWithoutLocation,
-    /// An artifact without a `sha256` checksum of 64 lower-case hex digits.
+    /// An artifact without a `sha256` checksum of exactly 64 lower-case hex digits (white space inside it counts as bad; the pilot reader already trims the element text).
     ArtifactWithoutSha256,
+    /// A remote icon whose `fs-sha256` is not exactly 64 lower-case hex digits (also with surrounding white space): the
+    /// icon is not read; a later remote icon with a good hash may still be taken.
+    IconBadSha256,
     /// An artifact without a download size in bytes.
     ArtifactWithoutSize,
     /// A further value of a custom key already seen: the first one counts.

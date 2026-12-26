@@ -50,8 +50,8 @@ impl OfferKind {
     }
 }
 
-/// A remote icon with its `fs-sha256` (one without a hash, or with a hash that is not 64 lower-case hex digits, is never used,
-/// so it is not read).
+/// A remote icon with its `fs-sha256` (one without a hash, or with a hash that is not exactly 64 lower-case hex digits, is never used,
+/// so it is not read; a bad hash is named in the left-out list).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Icon {
@@ -106,6 +106,7 @@ pub(crate) type Properties = (Option<String>, Option<String>, Option<Icon>, Vec<
 pub(crate) fn properties(
     scope: &Scope<'_>,
     component: &Component,
+    left_out: &mut Vec<LeftOut>,
 ) -> Result<Properties, ParseError> {
     let checked = |text: Option<&str>| -> Result<Option<String>, ParseError> {
         let Some(text) = text.map(str::trim).filter(|t| !t.is_empty()) else {
@@ -117,16 +118,22 @@ pub(crate) fn properties(
     let license = checked(component.project_license.as_deref())?;
     let homepage = component.urls.iter().find(|u| u.kind == "homepage");
     let homepage = checked(homepage.map(|u| u.value.as_str()))?;
-    let hash = |text: &Option<String>| {
-        text.as_deref()
-            .map(str::trim)
-            .and_then(|t| Sha256::from_hex(t).ok())
-    };
-    let hashed = component.icons.iter().find_map(|i| {
-        (i.kind == "remote")
-            .then(|| hash(&i.fs_sha256).map(|h| (i, h)))
-            .flatten()
-    });
+    // One rule for every hash: exactly 64 lower-case hex digits, no trimming. A remote icon without the attribute is
+    // simply no hashed icon; one with a bad value is named in the left-out list.
+    let mut hashed = None;
+    for found in component.icons.iter().filter(|i| i.kind == "remote") {
+        let Some(text) = found.fs_sha256.as_deref() else {
+            continue;
+        };
+        if let Ok(sha256) = Sha256::from_hex(text) {
+            hashed = Some((found, sha256));
+            break;
+        }
+        left_out.push(LeftOut {
+            place: scope.place(Field::Property),
+            reason: LeftOutReason::IconBadSha256,
+        });
+    }
     let icon = match hashed {
         None => None,
         Some((found, sha256)) => Some(Icon {
