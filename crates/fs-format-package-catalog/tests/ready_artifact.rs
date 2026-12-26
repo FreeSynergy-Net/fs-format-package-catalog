@@ -1,5 +1,5 @@
 //! Rows on the artifact of the chosen release: `native` and `wasm` are ready only when the newest installable release has an
-//! artifact whose `platform` is the profile's platform by exact name (and whose `arch` equals the profile's, when both name one);
+//! artifact whose `platform` is the profile's platform by exact name (and, when the profile names an `arch`, whose `arch` equals it: an artifact without one never fits);
 //! `data` and `remote` do not need one. Each rule has a control twin.
 
 mod common;
@@ -111,6 +111,50 @@ fn the_arch_must_agree_when_the_profile_names_one() {
         choose_backend(&triple, &profile(Some("x86_64")), OURS),
         Err(NotReady::NoArtifactForPlatform)
     );
+}
+
+/// The value of a schema 1 style artifact: a platform and no arch (a schema 2 or 3 file always pairs the two words).
+fn without_arch(mut package: SoftwareOffer) -> SoftwareOffer {
+    for release in &mut package.releases {
+        for artifact in &mut release.artifacts {
+            artifact.arch = None;
+        }
+    }
+    package
+}
+
+#[test]
+fn an_artifact_without_an_arch_never_fits_a_profile_that_names_one() {
+    for values in [&NATIVE[..], &WASM[..]] {
+        let word = if values == &NATIVE[..] {
+            Backend::Native
+        } else {
+            Backend::Wasm
+        };
+        let artifacts = stable("1.0", &[("linux", "x86_64")]);
+        assert_eq!(
+            choose_backend(&offer(values, &artifacts), &profile(Some("x86_64")), OURS),
+            Ok(word),
+            "control: the artifact names the matching arch"
+        );
+        let unknown = without_arch(offer(values, &artifacts));
+        assert_eq!(
+            choose_backend(&unknown, &profile(Some("x86_64")), OURS),
+            Err(NotReady::NoArtifactForPlatform),
+            "raised: no arch on the artifact, the profile names one"
+        );
+        assert_eq!(
+            choose_backend(&unknown, &profile(None), OURS),
+            Ok(word),
+            "control: the profile names no arch, the platform alone decides"
+        );
+        let mixed = without_arch(offer(values, &stable("1.0", &[("linux", "x86_64")])));
+        assert_eq!(
+            choose_backend(&mixed, &profile(None), OURS),
+            Ok(word),
+            "control: no arch on either side"
+        );
+    }
 }
 
 #[test]
