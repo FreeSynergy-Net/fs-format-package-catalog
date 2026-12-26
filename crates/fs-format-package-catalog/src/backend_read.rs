@@ -33,6 +33,13 @@ pub(crate) fn is_schema3_key(key: &str) -> bool {
         || [WASM_DIGEST, WASM_CONTRACT, REMOTE_CONTRACT, REMOTE_SERVER].contains(&key)
 }
 
+/// A key of a derived flag (`fs:needs-native` ... or one below it): computed by the consumer, never declared.
+pub(crate) fn is_derived_key(key: &str) -> bool {
+    DERIVED
+        .iter()
+        .any(|d| key == *d || key.starts_with(&format!("{d}.")))
+}
+
 /// What the keys of one offer say.
 pub(crate) enum Found {
     /// No schema 3 value.
@@ -50,15 +57,29 @@ fn items(list: &str) -> Vec<&str> {
         .collect()
 }
 
-/// A list of platform names: plain words, at most [`MAX_PLATFORM_NAMES`], each once.
+/// A list of platform names: plain words, at most [`MAX_PLATFORM_NAMES`], each once. The one rule of the reader and of
+/// [`BackendEntry::new`](crate::BackendEntry::new).
+pub(crate) fn names_fit<S: AsRef<str>>(list: &[S]) -> bool {
+    let distinct: BTreeSet<&str> = list.iter().map(AsRef::as_ref).collect();
+    list.len() <= MAX_PLATFORM_NAMES
+        && distinct.len() == list.len()
+        && list.iter().all(|w| is_word(w.as_ref()))
+}
+
 fn names(value: &str) -> Option<Vec<String>> {
     let list = items(value);
-    let distinct: BTreeSet<&str> = list.iter().copied().collect();
-    (!list.is_empty()
-        && list.len() <= MAX_PLATFORM_NAMES
-        && distinct.len() == list.len()
-        && list.iter().all(|w| is_word(w)))
-    .then(|| list.into_iter().map(str::to_owned).collect())
+    (!list.is_empty() && names_fit(&list)).then(|| list.into_iter().map(str::to_owned).collect())
+}
+
+/// The shape of the whole list of backends: at least one, each once, the wasm part there exactly when `wasm` is declared and
+/// the remote part exactly when `remote` is. The one rule of the reader and of [`Backends::new`](crate::Backends::new).
+pub(crate) fn backends_fit(entries: &[BackendEntry], wasm: bool, remote: bool) -> bool {
+    let has = |backend| entries.iter().any(|e| e.backend == backend);
+    let distinct: BTreeSet<Backend> = entries.iter().map(|e| e.backend).collect();
+    !entries.is_empty()
+        && distinct.len() == entries.len()
+        && has(Backend::Wasm) == wasm
+        && has(Backend::Remote) == remote
 }
 
 pub(crate) fn read(scope: &Scope<'_>, custom: &Custom) -> Result<Found, ParseError> {
@@ -71,11 +92,7 @@ pub(crate) fn read(scope: &Scope<'_>, custom: &Custom) -> Result<Found, ParseErr
     if scope.schema < Schema::Three {
         return Ok(Found::Absent);
     }
-    if custom.values.iter().any(|(key, _)| {
-        DERIVED
-            .iter()
-            .any(|d| key == d || key.starts_with(&format!("{d}.")))
-    }) {
+    if custom.values.iter().any(|(key, _)| is_derived_key(key)) {
         return Ok(Found::LeftOut(LeftOutReason::DerivedFlagWritten));
     }
     if !schema3 {
@@ -155,6 +172,9 @@ fn backends(custom: &Custom) -> Result<Backends, LeftOutReason> {
     })
     .map(|found| found.ok_or(refused))
     .transpose()?;
+    if !backends_fit(&entries, wasm.is_some(), remote.is_some()) {
+        return Err(refused);
+    }
     Ok(Backends {
         entries,
         wasm,

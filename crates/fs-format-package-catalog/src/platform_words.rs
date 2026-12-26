@@ -27,6 +27,12 @@ fn arch(written: &Artifact) -> Option<&str> {
         .map(|(_, value)| value.as_str())
 }
 
+/// Both words of a schema 2 or 3 artifact are plain words. The one rule of the reader and of
+/// [`OfferArtifact::with_platform`](crate::OfferArtifact::with_platform).
+pub(crate) fn words_fit(platform: &str, arch: &str) -> bool {
+    is_word(platform) && is_word(arch)
+}
+
 /// Schema 1: `platform` as written, `arch` not read. Schema 2 and 3: both words or neither, each a plain word.
 pub(crate) fn read(schema: Schema, written: &Artifact) -> Result<Words, LeftOutReason> {
     if schema == Schema::One {
@@ -41,7 +47,7 @@ pub(crate) fn read(schema: Schema, written: &Artifact) -> Result<Words, LeftOutR
             platform: None,
             arch: None,
         }),
-        (Some(platform), Some(arch)) if is_word(platform) && is_word(arch) => Ok(Words {
+        (Some(platform), Some(arch)) if words_fit(platform, arch) => Ok(Words {
             platform: Some(platform.to_owned()),
             arch: Some(arch.to_owned()),
         }),

@@ -7,7 +7,8 @@
 
 use fs_format_appstream::{Compare as Written, Component, RelationItem, RelationKind};
 
-use crate::ids::{MAX_ID_BYTES, PackageId};
+use crate::build_error::BuildError;
+use crate::ids::{PackageId, bounded_version};
 
 /// The comparison of a version bound (absent in the file = `Ge`, as the standard says).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -34,6 +35,26 @@ pub struct Requirement {
     pub id: PackageId,
     /// The version bound; `None` = any version.
     pub version: Option<(Compare, String)>,
+}
+
+impl Requirement {
+    /// A needed package with an optional version bound. The version is held as the reader holds it: trimmed, not empty, at
+    /// most [`MAX_ID_BYTES`](crate::MAX_ID_BYTES) bytes. That an offer does not require itself is held by
+    /// [`SoftwareOffer::with_requires`](crate::SoftwareOffer::with_requires).
+    ///
+    /// # Errors
+    /// [`BuildError::BadVersion`] for a version the reader would not carry; [`BuildError::NotTrimmed`] for one with white
+    /// space around it.
+    pub fn new(id: PackageId, version: Option<(Compare, String)>) -> Result<Self, BuildError> {
+        if let Some((_, text)) = &version {
+            match bounded_version(text) {
+                None => return Err(BuildError::BadVersion),
+                Some(trimmed) if trimmed != text => return Err(BuildError::NotTrimmed),
+                Some(_) => {}
+            }
+        }
+        Ok(Self { id, version })
+    }
 }
 
 /// What `<requires>` says.
@@ -65,10 +86,7 @@ fn entry(item: &RelationItem, own: &PackageId) -> Option<Requirement> {
             .is_none()
             .then_some(Requirement { id, version: None });
     };
-    let version = version.trim();
-    if version.is_empty() || version.len() > MAX_ID_BYTES {
-        return None;
-    }
+    let version = bounded_version(version)?;
     let bound = compare(item.compare.as_ref())?;
     Some(Requirement {
         id,

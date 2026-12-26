@@ -3,6 +3,7 @@
 //! part, the remote part.
 
 use crate::backend::Backend;
+use crate::backend_read::backends_fit;
 use crate::error::Field;
 use crate::head::Schema;
 use crate::offer::SoftwareOffer;
@@ -21,10 +22,7 @@ pub(crate) fn backend_values(
     if schema < Schema::Three {
         return Err(bad(WriteRefusal::NotInThisSchema));
     }
-    let has = |backend| found.order().any(|b| b == backend);
-    let part_fits = has(Backend::Wasm) == found.wasm.is_some()
-        && has(Backend::Remote) == found.remote.is_some();
-    if found.entries.is_empty() || !part_fits {
+    if !backends_fit(&found.entries, found.wasm.is_some(), found.remote.is_some()) {
         return Err(bad(WriteRefusal::BackendsNotWritable));
     }
     let words: Vec<&str> = found.order().map(Backend::word).collect();

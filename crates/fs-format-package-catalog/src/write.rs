@@ -17,7 +17,7 @@
 use fs_format_appstream::{Collection, write_collection};
 
 use crate::error::{Field, Place};
-use crate::head::{CatalogHead, Schema};
+use crate::head::{CatalogHead, Schema, whole_seconds};
 use crate::limits::CatalogLimits;
 use crate::parse::Catalog;
 use crate::write_bounds::check_bounds;
@@ -84,13 +84,8 @@ pub enum WriteRefusal {
 }
 
 fn seconds(at: Option<fs_core_time::Utc>) -> Result<Option<u64>, WriteError> {
-    at.map(|utc| {
-        let millis = u64::try_from(utc.millis()).map_err(|_| WriteError::NotWholeSeconds)?;
-        (millis % 1000 == 0)
-            .then_some(millis / 1000)
-            .ok_or(WriteError::NotWholeSeconds)
-    })
-    .transpose()
+    at.map(|utc| whole_seconds(utc).ok_or(WriteError::NotWholeSeconds))
+        .transpose()
 }
 
 fn root(head: &CatalogHead) -> Result<Collection, WriteError> {

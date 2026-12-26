@@ -4,7 +4,7 @@
 //!
 //! The XML is read by `fs-format-appstream` (its bounded reader for foreign data); this crate adds only what is
 //! particular to the catalog. It is PURE: [`parse`] takes bytes and [`CatalogLimits`] and returns a [`Catalog`] or one
-//! [`ParseError`]; it reads no clock, no file and no network. [`write`] is its mirror: a [`Catalog`] back to bytes, the
+//! [`ParseError`]; it reads no clock, no file and no network. [`write()`] is its mirror: a [`Catalog`] back to bytes, the
 //! same value reads back.
 //!
 //! # Schemas
@@ -14,6 +14,14 @@
 //! catalog, and the readers of the earlier crate versions refuse `fs-schema="3"` (fail closed). The derived answers
 //! ([`needs_native`], [`platform_ready`], [`choose_backend`]) are computed from the declared values and a
 //! [`PlatformProfile`] (data), never stored in a file.
+//!
+//! # Building a value
+//! Every value type has a public builder, so a generator needs no file to start from: [`Texts::new`],
+//! [`Icon::new`], [`Requirement::new`], [`OfferArtifact::new`], [`OfferRelease::new`], [`BackendEntry::new`],
+//! [`Backends::new`], [`OfferScreenshot::new`], [`Replaced::new`], [`SoftwareOffer::new`] with its `with_` functions,
+//! [`CatalogHead::new`] and [`Catalog::build`]. Each refuses what the reader refuses or leaves out, by the same functions
+//! (a [`BuildError`], never an echo of the input); what the parts cannot know (the schema, the limits) is held by
+//! [`Catalog::build`], which writes the value and reads it back and returns it only when it reads back as itself.
 //!
 //! # What is NOT done here
 //! No signature check, no digest against a vouch, no trust decision: hand only bytes that the trust objects accepted, or
@@ -32,6 +40,7 @@ mod artifact;
 mod backend;
 mod backend_read;
 mod build_error;
+mod catalog_build;
 mod components;
 mod declared;
 mod error;
@@ -41,6 +50,7 @@ mod ids;
 mod left_out;
 mod limits;
 mod offer;
+mod offer_build;
 mod offer_parts;
 mod parse;
 mod platform_words;

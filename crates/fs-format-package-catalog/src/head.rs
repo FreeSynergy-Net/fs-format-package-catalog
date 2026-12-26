@@ -5,6 +5,7 @@
 use fs_core_time::Utc;
 use fs_format_appstream::Collection;
 
+use crate::build_error::BuildError;
 use crate::error::{ParseError, Place};
 use crate::serial::Serial;
 
@@ -40,6 +41,40 @@ pub struct CatalogHead {
 }
 
 impl CatalogHead {
+    /// A head from its parts, held to what the reader holds a root to: `issued` and `expires` are whole seconds the file can
+    /// hold, a schema 2 or 3 head has both and the expiry is after the issue.
+    ///
+    /// # Errors
+    /// [`BuildError::BadInstant`], [`BuildError::MissingFreshness`] or [`BuildError::ExpiryNotAfterIssue`]. The origin is
+    /// bounded by [`Catalog::build`](crate::Catalog::build) and [`write`](crate::write), against their limits.
+    pub fn new(
+        serial: Serial,
+        schema: Schema,
+        issued: Option<Utc>,
+        expires: Option<Utc>,
+        origin: Option<String>,
+    ) -> Result<Self, BuildError> {
+        if issued
+            .into_iter()
+            .chain(expires)
+            .any(|at| whole_seconds(at).is_none())
+        {
+            return Err(BuildError::BadInstant);
+        }
+        match freshness_fault(schema, issued, expires) {
+            None => {}
+            Some(ParseError::ExpiryNotAfterIssue) => return Err(BuildError::ExpiryNotAfterIssue),
+            Some(_) => return Err(BuildError::MissingFreshness),
+        }
+        Ok(Self {
+            serial,
+            expires,
+            issued,
+            schema,
+            origin,
+        })
+    }
+
     /// `(issued, expires)` when both are written: always `Some` for schema 2 and 3 (the parse refuses a schema 2 file without
     /// them, or with an expiry not after the issue; the same for schema 3), `None` for a schema 1 file that lacks one of them. Only READ: the
     /// caller compares it with its clock.
@@ -71,6 +106,39 @@ fn instant(seconds: u64) -> Result<Utc, ParseError> {
         .map(Utc::from_millis)
         .filter(|utc| utc.to_rfc3339().is_some())
         .ok_or(ParseError::ExpiresOutOfRange)
+}
+
+/// What a schema 2 or 3 head lacks: both instants, the expiry after the issue. The one rule of the reader and of
+/// [`CatalogHead::new`]; schema 1 has none.
+fn freshness_fault(
+    schema: Schema,
+    issued: Option<Utc>,
+    expires: Option<Utc>,
+) -> Option<ParseError> {
+    if schema < Schema::Two {
+        return None;
+    }
+    let (Some(issued), Some(expires)) = (issued, expires) else {
+        return Some(if issued.is_none() {
+            ParseError::MissingIssued
+        } else {
+            ParseError::MissingExpires
+        });
+    };
+    (expires <= issued).then_some(ParseError::ExpiryNotAfterIssue)
+}
+
+/// The origin is a text like any other: at most `max` bytes.
+pub(crate) fn origin_too_long(origin: Option<&str>, max: usize) -> bool {
+    origin.is_some_and(|origin| origin.len() > max)
+}
+
+/// The Unix seconds of an instant that the file can hold: not before 1970, a whole second, and one that has a canonical
+/// text (the inverse of the conversion of the reader). `None` for any other instant.
+pub(crate) fn whole_seconds(at: Utc) -> Option<u64> {
+    let millis = u64::try_from(at.millis()).ok()?;
+    let seconds = millis / 1000;
+    (millis % 1000 == 0 && instant(seconds).is_ok()).then_some(seconds)
 }
 
 pub(crate) fn head(
@@ -112,21 +180,10 @@ pub(crate) fn head(
                 .and_then(instant)
         })
         .transpose()?;
-    if schema >= Schema::Two {
-        let (Some(issued), Some(expires)) = (issued, expires) else {
-            return Err(if issued.is_none() {
-                ParseError::MissingIssued
-            } else {
-                ParseError::MissingExpires
-            });
-        };
-        if expires <= issued {
-            return Err(ParseError::ExpiryNotAfterIssue);
-        }
+    if let Some(fault) = freshness_fault(schema, issued, expires) {
+        return Err(fault);
     }
-    if let Some(origin) = &collection.origin
-        && origin.len() > max_text_bytes
-    {
+    if origin_too_long(collection.origin.as_deref(), max_text_bytes) {
         return Err(ParseError::TextTooLong {
             place: Place::root(),
             limit: max_text_bytes,

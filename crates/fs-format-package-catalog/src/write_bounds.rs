@@ -2,6 +2,7 @@
 //! texts are measured as the reader measures them (a description as the markup that is written, a name as it is).
 
 use crate::error::{Field, Place};
+use crate::head::origin_too_long;
 use crate::limits::CatalogLimits;
 use crate::offer::SoftwareOffer;
 use crate::parse::Catalog;
@@ -120,6 +121,12 @@ pub(crate) fn check_bounds(catalog: &Catalog, limits: &CatalogLimits) -> Result<
         return Err(WriteError::OverBound {
             place: Place::root(),
             limit: limits.max_components(),
+        });
+    }
+    if origin_too_long(catalog.head.origin.as_deref(), limits.max_text_bytes()) {
+        return Err(WriteError::OverBound {
+            place: Place::root(),
+            limit: limits.max_text_bytes(),
         });
     }
     for (index, found) in catalog.offers.iter().enumerate() {

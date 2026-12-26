@@ -2,6 +2,8 @@
 //! `data`, in the package's own order, with what each part needs. The words and the parts are READ here; whether a device may
 //! run one of them is a platform profile (see [`PlatformProfile`](crate::PlatformProfile)), never a rule in this type.
 
+use crate::backend_read::{backends_fit, names_fit};
+use crate::build_error::BuildError;
 use crate::sha256::Sha256;
 
 /// The longest list of platform names of one backend.
@@ -68,6 +70,20 @@ impl ContractVersion {
     }
 }
 
+impl ContractVersion {
+    /// The most digits of a part, as the reader holds it (9).
+    const MAX_PART: u32 = 999_999_999;
+
+    /// `major.minor`; `None` when a part has more than 9 digits (the reader would not read it back).
+    #[must_use]
+    pub const fn new(major: u32, minor: u32) -> Option<Self> {
+        if major > Self::MAX_PART || minor > Self::MAX_PART {
+            return None;
+        }
+        Some(Self { major, minor })
+    }
+}
+
 impl std::fmt::Display for ContractVersion {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}.{}", self.major, self.minor)
@@ -84,6 +100,20 @@ pub struct BackendEntry {
     pub platforms: Vec<String>,
 }
 
+impl BackendEntry {
+    /// A declared backend with its platform names (empty: none stated), held to the rule of the reader: plain words, each
+    /// once, at most [`MAX_PLATFORM_NAMES`].
+    ///
+    /// # Errors
+    /// [`BuildError::BadWord`] for a list the reader would refuse.
+    pub fn new(backend: Backend, platforms: Vec<String>) -> Result<Self, BuildError> {
+        if !names_fit(&platforms) {
+            return Err(BuildError::BadWord);
+        }
+        Ok(Self { backend, platforms })
+    }
+}
+
 /// What `wasm` needs: the digest of the module artifact and the contract version it implements.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
@@ -94,6 +124,14 @@ pub struct WasmPart {
     pub contract: ContractVersion,
 }
 
+impl WasmPart {
+    /// The wasm part: the digest of the module and the contract version.
+    #[must_use]
+    pub const fn new(digest: Sha256, contract: ContractVersion) -> Self {
+        Self { digest, contract }
+    }
+}
+
 /// What `remote` needs: the contract version, and whether a server is needed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
@@ -102,6 +140,17 @@ pub struct RemotePart {
     pub contract: ContractVersion,
     /// `fs:remote-needs-server` (`true` or `false`): the installer offers "install on my server".
     pub needs_server: bool,
+}
+
+impl RemotePart {
+    /// The remote part: the contract version and whether a server is needed.
+    #[must_use]
+    pub const fn new(contract: ContractVersion, needs_server: bool) -> Self {
+        Self {
+            contract,
+            needs_server,
+        }
+    }
 }
 
 /// The backends of an offer, schema 3 only. The derived flags (`needs-native`, `platform-ready`) are NOT stored here and not
@@ -118,6 +167,27 @@ pub struct Backends {
 }
 
 impl Backends {
+    /// The backends of an offer: at least one, each once, in the order of the package; `wasm` is `Some` exactly when `wasm`
+    /// is declared, `remote` exactly when `remote` is. Only a schema 3 catalog carries them ([`write`](crate::write) refuses
+    /// them below).
+    ///
+    /// # Errors
+    /// [`BuildError::BadBackends`] when the list or a part does not fit.
+    pub fn new(
+        entries: Vec<BackendEntry>,
+        wasm: Option<WasmPart>,
+        remote: Option<RemotePart>,
+    ) -> Result<Self, BuildError> {
+        if !backends_fit(&entries, wasm.is_some(), remote.is_some()) {
+            return Err(BuildError::BadBackends);
+        }
+        Ok(Self {
+            entries,
+            wasm,
+            remote,
+        })
+    }
+
     /// The declared backends in order.
     pub fn order(&self) -> impl Iterator<Item = Backend> + '_ {
         self.entries.iter().map(|entry| entry.backend)

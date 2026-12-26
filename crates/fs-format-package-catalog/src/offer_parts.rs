@@ -5,7 +5,8 @@ use std::collections::BTreeSet;
 
 use fs_format_appstream::Component;
 
-use crate::backend_read::is_schema3_key;
+use crate::backend_read::{is_derived_key, is_schema3_key};
+use crate::build_error::BuildError;
 use crate::error::{Field, ParseError};
 use crate::ids::is_word;
 use crate::left_out::{LeftOut, LeftOutReason};
@@ -36,7 +37,10 @@ pub enum OfferKind {
 }
 
 impl OfferKind {
-    pub(crate) fn from_word(word: &str) -> Self {
+    /// The kind of a written word, as the reader takes it from `fs:kind`: a known word, another plain word as `Other`, any
+    /// other text as `Unreadable` (which no builder or writer accepts).
+    #[must_use]
+    pub fn from_word(word: &str) -> Self {
         match word {
             "program" => Self::Program,
             "frontend" => Self::Frontend,
@@ -51,6 +55,24 @@ impl OfferKind {
     }
 }
 
+impl OfferKind {
+    /// The word of `fs:kind`; `None` for `Unreadable`.
+    #[must_use]
+    pub fn word(&self) -> Option<&str> {
+        Some(match self {
+            Self::Program => "program",
+            Self::Frontend => "frontend",
+            Self::Component => "component",
+            Self::Theme => "theme",
+            Self::Server => "server",
+            Self::IconTheme => "icon-theme",
+            Self::Format => "format",
+            Self::Other(word) => word,
+            Self::Unreadable => return None,
+        })
+    }
+}
+
 /// A remote icon with its `fs-sha256` (one without a hash, or with a hash that is not exactly 64 lower-case hex digits, is never used,
 /// so it is not read; a bad hash is named in the left-out list).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -60,6 +82,27 @@ pub struct Icon {
     pub url: String,
     /// The `fs-sha256`: 64 lower-case hex digits. An icon whose hash is not that is not read (it is never used).
     pub sha256: Sha256,
+}
+
+impl Icon {
+    /// An icon at `url` with the hash of its file. The address is held as the reader holds it: without white space around it.
+    ///
+    /// # Errors
+    /// [`BuildError::NotTrimmed`] for an address with white space around it.
+    pub fn new(url: &str, sha256: Sha256) -> Result<Self, BuildError> {
+        if url.trim() != url {
+            return Err(BuildError::NotTrimmed);
+        }
+        Ok(Self {
+            url: url.to_owned(),
+            sha256,
+        })
+    }
+}
+
+/// A custom key that the reader does not carry as an ordinary value (`requires/id`, a schema 3 key, a derived flag).
+pub(crate) fn is_reserved_key(key: &str) -> bool {
+    key == "requires/id" || is_schema3_key(key) || is_derived_key(key)
 }
 
 /// Every custom value by its key, the FIRST of a repeated key (each further one is named), bounded in count and length.
