@@ -109,7 +109,7 @@ impl std::error::Error for NotAvailable {}
 /// fits a platform is `platform_ready`'s question, a separate check.
 ///
 /// A component that requires parents is offered only when every parent, and every parent of those, is in the registry, not
-/// provisional and passes `offered`; otherwise it is skipped to its fallback like a refused one, and the reason is
+/// provisional, runs on `renderer` and passes `offered`; otherwise it is skipped to its fallback like a refused one, and the reason is
 /// `parent-not-offered` when nothing later was chosen (a provisional skip is named first).
 ///
 /// # Errors
@@ -139,7 +139,7 @@ pub fn fallback_chain(
                 if entry.runs_on(renderer) && entry.provisional {
                     skipped_provisional = true;
                 } else if entry.runs_on(renderer) && offered(&entry.id) {
-                    if parents_offered(registry, entry, offered) {
+                    if parents_offered(registry, entry, renderer, offered) {
                         return Ok(Chosen {
                             component: entry.id.clone(),
                             path,

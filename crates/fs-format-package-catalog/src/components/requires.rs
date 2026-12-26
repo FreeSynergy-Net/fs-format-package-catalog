@@ -2,7 +2,7 @@
 //! set and bounded by [`MAX_COMPONENTS`]. The catalog check and the run-time choice both use it. No I/O, no recursion.
 
 use super::registry::MAX_COMPONENTS;
-use super::{ComponentEntry, ComponentId, ComponentRegistry};
+use super::{ComponentEntry, ComponentId, ComponentRegistry, Renderer};
 
 /// The parents of `entry` that are not in the registry, in file order.
 pub(super) fn missing_parents<'a>(
@@ -47,11 +47,13 @@ pub(super) fn cycles(registry: &ComponentRegistry, entry: &ComponentEntry) -> bo
     ancestors(registry, entry).1
 }
 
-/// `true` when every parent of `entry`, and every parent of those, is in the registry, not provisional and passes `offered`.
+/// `true` when every parent of `entry`, and every parent of those, is in the registry, not provisional, runs on `renderer`
+/// (a parent that cannot draw there cannot carry its child) and passes `offered`.
 /// A cycle ends the walk (each component is looked at once); the check refuses it separately.
 pub(super) fn parents_offered(
     registry: &ComponentRegistry,
     entry: &ComponentEntry,
+    renderer: &Renderer,
     offered: &dyn Fn(&ComponentId) -> bool,
 ) -> bool {
     if !missing_parents(registry, entry).is_empty() {
@@ -59,6 +61,9 @@ pub(super) fn parents_offered(
     }
     let (all, _) = ancestors(registry, entry);
     all.iter().all(|parent| {
-        !parent.provisional && offered(&parent.id) && missing_parents(registry, parent).is_empty()
+        !parent.provisional
+            && parent.runs_on(renderer)
+            && offered(&parent.id)
+            && missing_parents(registry, parent).is_empty()
     })
 }
