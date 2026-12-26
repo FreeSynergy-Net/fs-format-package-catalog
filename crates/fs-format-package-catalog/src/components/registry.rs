@@ -65,7 +65,9 @@ impl ComponentRegistry {
         read_registry(text)
     }
 
-    /// Builds a registry from parts (for a caller that merges data); sizes are checked, nothing else.
+    /// Builds a registry from parts (for a caller that merges data); sizes are checked, nothing else. A doubled id is NOT
+    /// refused here: [`super::check_registry`] reports it as `duplicate-id` (with every other reason, so a merged registry is
+    /// refused with all of them named), which changes no signature; a typed error here would be a second place for the same rule.
     ///
     /// # Errors
     /// [`RegistryError::TooMany`] above the ceilings.
@@ -105,7 +107,25 @@ impl ComponentRegistry {
         &self.entries
     }
 
-    /// The first entry with this id.
+    /// The ids of the provisional entries (data under construction), in file order; a doubled id counts once, by its first entry.
+    /// [`super::check_registry`] does NOT refuse them; the release check of the catalog tool refuses a release catalog that
+    /// lists any, and [`super::fallback_chain`] never offers one.
+    #[must_use]
+    pub fn provisional_ids(&self) -> Vec<&ComponentId> {
+        self.entries
+            .iter()
+            .filter(|entry| {
+                entry.provisional
+                    && self
+                        .get(&entry.id)
+                        .is_some_and(|first| std::ptr::eq(first, *entry))
+            })
+            .map(|entry| &entry.id)
+            .collect()
+    }
+
+    /// The first entry with this id. With a doubled id (only a registry from [`Self::from_parts`] can have one) the FIRST entry
+    /// is the one every walk and every choice uses, so the answer is the same on every run; the check reports the doubled id.
     #[must_use]
     pub fn get(&self, id: &ComponentId) -> Option<&ComponentEntry> {
         self.entries.iter().find(|entry| &entry.id == id)

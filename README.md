@@ -28,4 +28,8 @@ Pattern: Parser / Value Objects. Standard: AppStream (freedesktop) collection me
 1. Renderer fit is by renderer NAME. Whether a backend fits a platform stays in `platform_ready`; they are two checks (an OS and artifact question against a drawing-adapter question).
 2. The ceilings are constants in code; the data may only lower the chain ceiling, a larger value refuses the file. The check and the run-time walk are the same code.
 3. Feed the registry text ONLY from the signed catalog, after the trust objects accepted it. There is no local, unsigned override and the crate reads no file.
-4. The frontend descriptor and its readiness check are not part of this crate yet (CHECKLIST 29).
+4. The registry text is catalog OUTPUT, built from the packages' own data (each package names its renderers and fallback); this crate only reads it. A renderer has no interface version yet: its NAME stands in for it.
+5. The parent and child rule (which object kind may use which component) is NOT here: the caller's `offered` closure decides and the walk only asks it.
+6. A `provisional` entry is never offered (`fallback_chain` skips it to its fallback; a chain that ends there answers `component-provisional`). `check_registry` does not refuse it; `ComponentRegistry::provisional_ids` names it, and the release check of the catalog tool refuses a release catalog that lists one.
+7. A registry built by `from_parts` may hold a doubled id: `check_registry` reports `duplicate-id`, and every walk and choice uses the FIRST entry of that id.
+8. The frontend descriptor and its readiness check are not part of this crate yet (CHECKLIST 29).

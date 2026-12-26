@@ -13,8 +13,15 @@
 //! A chain is finite, acyclic, bounded and every named fallback exists; it MAY end in "not available" (a 3D book has no
 //! meaning in a terminal), so nothing here requires a fallback to fit any given renderer.
 //!
+//! The parent and child rule (which object kind may use which component) is NOT in this crate: the caller's `offered` closure
+//! decides it and the walk only asks the closure. A provisional entry is never offered by [`fallback_chain`]; the check does
+//! not refuse it, [`ComponentRegistry::provisional_ids`] names it for the release check.
+//!
+//! Renderers carry no interface version yet: the renderer NAME stands in for it.
+//!
 //! # Where the data comes from
-//! The registry text is fed ONLY from the signed catalog by the caller, after the trust objects accepted the catalog. There is
+//! The registry text is CATALOG OUTPUT built from the packages' own data (each package names its renderers and fallback); this
+//! crate only reads it. The caller feeds it ONLY from the signed catalog, after the trust objects accepted the catalog. There is
 //! no local, unsigned override and this crate reads no file.
 //!
 //! # Bounds

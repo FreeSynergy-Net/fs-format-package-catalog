@@ -32,6 +32,9 @@ pub enum NotAvailableReason {
     FallbackCycle,
     /// The chain is longer than the bound.
     ChainTooLong,
+    /// A component that runs on this renderer was skipped because it is provisional (data under construction is never offered)
+    /// and no later step was chosen.
+    ComponentProvisional,
 }
 
 impl NotAvailableReason {
@@ -45,6 +48,7 @@ impl NotAvailableReason {
             Self::FallbackMissing => "fallback-missing",
             Self::FallbackCycle => "fallback-cycle",
             Self::ChainTooLong => "chain-too-long",
+            Self::ComponentProvisional => "component-provisional",
         }
     }
 }
@@ -90,6 +94,10 @@ impl std::error::Error for NotAvailable {}
 /// step must also pass, so a chain can never widen what the object kind offers: a component that fits the renderer but is
 /// not offered is skipped to its fallback.
 ///
+/// A PROVISIONAL entry is never offered: it is skipped like a component the closure refuses, and the walk moves to its fallback.
+/// When the chain then ends with nothing chosen and a provisional entry that runs on the renderer was skipped, the reason is
+/// `component-provisional` (a stronger statement than `component-not-available`).
+///
 /// Pure: it reads only its arguments, walks iteratively with a visited set and stops at the bound read from the registry (never
 /// above the ceiling in code), so a hostile registry (a cycle) ends in [`NotAvailable`] with `fallback-cycle`. A fallback that is
 /// missing at run time is [`NotAvailable`] too (never a silent skip). Renderer fit here is by renderer NAME; whether a backend
@@ -104,6 +112,7 @@ pub fn fallback_chain(
     offered: &dyn Fn(&ComponentId) -> bool,
 ) -> Result<Chosen, NotAvailable> {
     let mut path: Vec<ComponentId> = Vec::new();
+    let mut skipped_provisional = false;
     let refuse = |reason, path: Vec<ComponentId>| NotAvailable {
         first: first.clone(),
         renderer: renderer.clone(),
@@ -117,7 +126,9 @@ pub fn fallback_chain(
         match step {
             Ok(entry) => {
                 path.push(entry.id.clone());
-                if entry.runs_on(renderer) && offered(&entry.id) {
+                if entry.runs_on(renderer) && entry.provisional {
+                    skipped_provisional = true;
+                } else if entry.runs_on(renderer) && offered(&entry.id) {
                     return Ok(Chosen {
                         component: entry.id.clone(),
                         path,
@@ -135,5 +146,10 @@ pub fn fallback_chain(
             }
         }
     }
-    Err(refuse(NotAvailableReason::ComponentNotAvailable, path))
+    let reason = if skipped_provisional {
+        NotAvailableReason::ComponentProvisional
+    } else {
+        NotAvailableReason::ComponentNotAvailable
+    };
+    Err(refuse(reason, path))
 }
