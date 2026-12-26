@@ -68,5 +68,8 @@ fn the_check_keeps_provisional_entries_and_names_them() {
     );
     assert_eq!(reg.provisional_ids(), vec![&id("a"), &id("c")]);
     let clean = registry(&text(3, &[row("b", "blinc", None)]));
-    assert!(clean.provisional_ids().is_empty());
+    assert_eq!(
+        clean.provisional_ids(),
+        Vec::<&fs_format_package_catalog::ComponentId>::new()
+    );
 }
