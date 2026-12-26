@@ -1,0 +1,35 @@
+# Dependency policy of this repo, in the shape of the sibling repos (deny.toml of fs-icons and fs-lib-document): licences are
+# allow-listed, everything not listed is rejected. The list is exactly what the tree of `toml`, `sha2`, `fs-format-appstream`
+# and the `fs-core-*` crates needs (checked with `cargo deny list`): MIT and Apache-2.0 for every crate, Unicode-3.0 for
+# `unicode-ident` and `unicode-normalization`. A dual-licensed crate (`memchr`: Unlicense OR MIT, `tinyvec`: Zlib OR Apache-2.0
+# OR MIT) is allowed through its allowed alternative. A new licence is a decision, never added to make a check pass.
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+
+[licenses]
+version = 2
+private.ignore = true
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Unicode-3.0",
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = [
+    "https://github.com/rust-lang/crates.io-index",
+    "https://github.com/FreeSynergy-Net/fs-crates",
+]
+allow-git = []
