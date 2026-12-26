@@ -4,7 +4,8 @@ mod common;
 
 use common::components::{id, registry, renderer, text};
 use fs_format_package_catalog::{
-    ChainBound, ComponentEntry, ComponentRegistry, ComponentVersion, check_registry, fallback_chain,
+    ChainBound, ComponentEntry, ComponentRegistry, ComponentVersion, RegistryFinding,
+    check_registry, fallback_chain,
 };
 
 fn entry(name: &str, renderers: &[&str], fallback: Option<&str>) -> ComponentEntry {
@@ -20,7 +21,10 @@ fn built(entries: Vec<ComponentEntry>) -> ComponentRegistry {
 }
 
 fn codes(reg: &ComponentRegistry) -> Vec<&'static str> {
-    check_registry(reg).iter().map(|f| f.code()).collect()
+    check_registry(reg)
+        .iter()
+        .map(RegistryFinding::code)
+        .collect()
 }
 
 #[test]
@@ -41,7 +45,7 @@ fn a_doubled_id_never_passes_the_check_and_unique_ids_do() {
         entry("a", &["blinc"], None),
         entry("b", &["html"], None),
     ]);
-    assert!(codes(&unique).is_empty());
+    assert_eq!(codes(&unique), Vec::<&str>::new());
 }
 
 #[test]
