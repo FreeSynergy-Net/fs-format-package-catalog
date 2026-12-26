@@ -77,11 +77,10 @@ fn the_issue_is_digits_only() {
     }
 }
 
-/// The pilot reader parses `fs-serial` and `fs-expires` itself (`u64::from_str`) and hides the written text from this
-/// crate. These rows pin what it does today; the leading `+` is the one form beyond digits that it accepts (a card for
-/// the pilot, see CHECKLIST.md).
+/// The pilot reader (core-homes line) keeps the written text of `fs-serial` and `fs-expires` and takes digits only: a leading
+/// `+` is refused like every other form beyond digits. (The earlier pilot line took `+5`; this row flipped with it.)
 #[test]
-fn the_serial_and_expiry_as_the_pilot_reader_takes_them() {
+fn the_serial_and_expiry_are_digits_only() {
     let serial =
         |written: &str| root(&format!("fs-serial=\"{written}\"")).map(|c| c.head.serial.get());
     assert_eq!(serial("5"), Ok(5), "control: plain digits");
@@ -94,7 +93,13 @@ fn the_serial_and_expiry_as_the_pilot_reader_takes_them() {
             "{bad:?}"
         );
     }
-    assert_eq!(serial("+5"), Ok(5), "pilot gap: a leading plus is accepted");
+    assert_eq!(
+        serial("+5"),
+        Err(ParseError::NotANumber {
+            attribute: "fs-serial"
+        }),
+        "a leading plus is refused"
+    );
     let expires = |written: &str| {
         root(&format!("fs-serial=\"1\" fs-expires=\"{written}\""))
             .map(|c| c.head.expires.map(|u| u.millis()))
@@ -111,7 +116,9 @@ fn the_serial_and_expiry_as_the_pilot_reader_takes_them() {
     }
     assert_eq!(
         expires("+5"),
-        Ok(Some(5000)),
-        "pilot gap: a leading plus is accepted"
+        Err(ParseError::NotANumber {
+            attribute: "fs-expires"
+        }),
+        "a leading plus is refused"
     );
 }

@@ -14,7 +14,7 @@ categories = ["parser-implementations"]
 [dependencies]
 # The AppStream reader (bounded, DOCTYPE refused); this crate adds only the catalog part on top of its typed view.
 fs-format-appstream = { version = "0.1", registry = "freesynergy" }
-# Typed instants (`Utc`) for `fs-expires`. Layer 0, no dependency. The requirement waits for the index entry (CHECKLIST).
-fs-core-time = { version = "0.2", registry = "freesynergy" }
+# Typed instants (`Utc`) for `fs-issued` and `fs-expires`. Layer 0, no dependency. The registry holds 0.1.0 only at this head; builds use a local path patch to the checkout of 0.3.0 (CHECKLIST).
+fs-core-time = { version = "0.3", registry = "freesynergy" }
 # SHA-256 of the input and the type of a checksum: foreign code (RustCrypto), used unchanged; only the hash, no default features.
 sha2 = { version = "0.11", default-features = false }

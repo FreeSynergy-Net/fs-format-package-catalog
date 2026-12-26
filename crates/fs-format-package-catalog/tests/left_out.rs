@@ -163,20 +163,19 @@ fn requirements_are_carried_or_marked_not_carried() {
     }
 }
 
-/// The pilot reader trims the TEXT of `<checksum>` before this crate sees it, so white space around an artifact checksum
-/// never reaches the check here (a card for the pilot, CHECKLIST.md item 12). White space inside it is still a bad hash
-/// (row above), and an icon attribute is not trimmed by anybody (row in `freshness.rs`).
+/// The pilot reader (core-homes line) hands the written text of `<checksum>` over as written, so white space around an
+/// artifact checksum is a bad hash here, like white space inside it and like an icon attribute (row in `freshness.rs`).
 #[test]
-fn white_space_around_an_artifact_checksum_is_already_trimmed_by_the_pilot_reader() {
+fn white_space_around_an_artifact_checksum_is_a_bad_hash() {
     let sha = "ab".repeat(32);
     let spaced = artifact().replace(&sha, &format!(" \n{sha}\t "));
     let xml = releases(&format!(
         "<release version=\"1\"><artifacts>{spaced}</artifacts></release>"
     ));
-    let catalog = read(&xml).expect("reads");
-    assert_eq!(catalog.left_out, []);
     assert_eq!(
-        catalog.offers[0].releases[0].artifacts[0].sha256.to_hex(),
-        sha
+        reasons(&xml),
+        [(Field::Artifact, LeftOutReason::ArtifactWithoutSha256)]
     );
+    let catalog = read(&xml).expect("reads");
+    assert!(catalog.offers[0].releases[0].artifacts.is_empty());
 }
