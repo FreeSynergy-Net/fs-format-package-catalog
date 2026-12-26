@@ -14,6 +14,7 @@ use crate::offer_parts::OfferKind;
 use crate::requires::{Compare, Requires};
 use crate::texts::Texts;
 use crate::write::{WriteError, WriteRefusal};
+use crate::write_backends::backend_values;
 use crate::write_release::release;
 
 pub(crate) fn refuse(
@@ -170,6 +171,7 @@ pub(crate) fn component(
     out.relations.extend(relation(&offer.requires));
     let mut custom = Custom::new();
     custom.values.clone_from(&offer.custom);
+    custom.values.extend(backend_values(schema, index, offer)?);
     out.custom = custom;
     Ok(out)
 }

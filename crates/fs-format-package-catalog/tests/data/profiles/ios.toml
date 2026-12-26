@@ -1,0 +1,7 @@
+# Platform profile of iOS: third-party code is WASM (run inside WebKit), remote or data; native only for our own build.
+platform = "ios"
+wasm-runtime = "webkit"
+
+[backends]
+ours = ["native", "wasm", "remote", "data"]
+third-party = ["wasm", "remote", "data"]

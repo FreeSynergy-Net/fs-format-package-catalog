@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 
 use fs_format_appstream::Component;
 
+use crate::backend_read::is_schema3_key;
 use crate::error::{Field, ParseError};
 use crate::ids::is_word;
 use crate::left_out::{LeftOut, LeftOutReason};
@@ -82,6 +83,10 @@ pub(crate) fn custom(
             place: scope.place(Field::Custom),
             reason,
         };
+        if is_schema3_key(key) {
+            // Typed in `SoftwareOffer::backends` (a file below schema 3 never gets here: it is refused before).
+            continue;
+        }
         if key == "requires/id" {
             left_out.push(leave(LeftOutReason::ReservedKey));
         } else if seen.insert(key.as_str()) {

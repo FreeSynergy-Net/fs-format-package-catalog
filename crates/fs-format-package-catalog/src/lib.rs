@@ -19,8 +19,11 @@
 #![forbid(unsafe_code)]
 
 mod artifact;
+mod backend;
+mod backend_read;
 mod declared;
 mod error;
+mod error_display;
 mod head;
 mod ids;
 mod left_out;
@@ -29,6 +32,8 @@ mod offer;
 mod offer_parts;
 mod parse;
 mod platform_words;
+mod profile;
+mod ready;
 mod release;
 mod requires;
 mod scope;
@@ -36,11 +41,15 @@ mod serial;
 mod sha256;
 mod texts;
 mod write;
+mod write_backends;
 mod write_bounds;
 mod write_offer;
 mod write_release;
 
 pub use artifact::OfferArtifact;
+pub use backend::{
+    Backend, BackendEntry, Backends, ContractVersion, MAX_PLATFORM_NAMES, RemotePart, WasmPart,
+};
 pub use declared::{DeclaredField, DeclaredKind, DeclaredUse, SoftwareDeclared};
 pub use error::{Field, ParseError, Place};
 pub use head::{CatalogHead, Schema};
@@ -50,6 +59,8 @@ pub use limits::CatalogLimits;
 pub use offer::SoftwareOffer;
 pub use offer_parts::{Icon, OfferKind};
 pub use parse::{Catalog, parse};
+pub use profile::{MAX_PROFILE_BYTES, PlatformProfile, ProfileError, PublisherClass};
+pub use ready::{NotReady, choose_backend, needs_native, platform_ready};
 pub use release::OfferRelease;
 pub use requires::{Compare, Requirement, Requires};
 pub use serial::Serial;

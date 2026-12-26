@@ -34,6 +34,8 @@ pub enum Field {
     Requires,
     /// The `fs:fields.` and `fs:uses.` values.
     Declared,
+    /// The schema 3 backend values (`fs:backends`, `fs:platforms.<backend>`, the wasm and remote parts).
+    Backends,
 }
 
 /// Where in the file: the component by its position (0 = the first `<component>`), its id when known, and the field.
@@ -88,13 +90,19 @@ pub enum ParseError {
     },
     /// `fs-expires` or `fs-issued` is a number, but no instant a calendar year 0 to 9999 can show (or its milliseconds overflow).
     ExpiresOutOfRange,
-    /// A schema 2 catalog has no `fs-issued` (schema 1 may omit it).
+    /// A schema 2 or 3 catalog has no `fs-issued` (schema 1 may omit it).
     MissingIssued,
-    /// A schema 2 catalog has no `fs-expires` (schema 1 may omit it).
+    /// A schema 2 or 3 catalog has no `fs-expires` (schema 1 may omit it).
     MissingExpires,
-    /// A schema 2 catalog whose `fs-expires` is not after its `fs-issued`.
+    /// A schema 2 or 3 catalog whose `fs-expires` is not after its `fs-issued`.
     ExpiryNotAfterIssue,
-    /// `fs-schema` is neither `1` nor `2`.
+    /// A schema 1 or 2 file carries a schema 3 value (`fs:backends` and its parts): this reader fails closed, it does not
+    /// guess what an older file meant. (The readers of the earlier crate versions refuse `fs-schema="3"` itself.)
+    Schema3InOlderFile {
+        /// Where.
+        place: Place,
+    },
+    /// `fs-schema` is not `1`, `2` or `3`.
     UnknownSchema {
         /// The value as written, cut to 32 bytes.
         written: String,
@@ -157,41 +165,6 @@ impl fmt::Display for Place {
             (None, _) => write!(f, "root, {:?}", self.field),
             (Some(at), None) => write!(f, "component {at}, {:?}", self.field),
             (Some(at), Some(id)) => write!(f, "component {at} ({id}), {:?}", self.field),
-        }
-    }
-}
-
-impl fmt::Display for ParseError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::TooBig { bytes, limit } => {
-                write!(f, "{bytes} bytes, more than the limit {limit}")
-            }
-            Self::NotUtf8 { valid_up_to } => write!(f, "not UTF-8 after byte {valid_up_to}"),
-            Self::NotXml { message } => write!(f, "not a catalog document: {message}"),
-            Self::NoSerial => f.write_str("the root has no fs-serial"),
-            Self::NotANumber { attribute } => write!(f, "{attribute} is not a number"),
-            Self::ExpiresOutOfRange => f.write_str("fs-expires is out of the range of an instant"),
-            Self::MissingIssued => f.write_str("a schema 2 catalog needs fs-issued"),
-            Self::MissingExpires => f.write_str("a schema 2 catalog needs fs-expires"),
-            Self::ExpiryNotAfterIssue => f.write_str("fs-expires is not after fs-issued"),
-            Self::UnknownSchema { written } => write!(f, "unknown fs-schema {written:?}"),
-            Self::TooManyComponents { count, limit } => {
-                write!(f, "{count} components, more than the limit {limit}")
-            }
-            Self::ComponentUnreadable { place } => write!(f, "{place}: unreadable"),
-            Self::BadId { place } => write!(f, "{place}: not a plain package name"),
-            Self::DoubledId { place, first } => write!(f, "{place}: the id of component {first}"),
-            Self::MissingField { place } => write!(f, "{place}: missing"),
-            Self::BadLanguage { place } => write!(f, "{place}: not a language tag"),
-            Self::TextTooLong { place, limit } => write!(f, "{place}: longer than {limit} bytes"),
-            Self::TooMany {
-                place,
-                count,
-                limit,
-            } => {
-                write!(f, "{place}: {count}, more than the limit {limit}")
-            }
         }
     }
 }

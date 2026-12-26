@@ -1,6 +1,7 @@
 //! Shared helpers of the rows: a small catalog written from parts, and the default read.
 #![allow(dead_code)]
 
+pub mod schema3;
 pub mod writing;
 
 use fs_format_package_catalog::{Catalog, CatalogLimits, ParseError, parse};

@@ -32,6 +32,15 @@ pub enum LeftOutReason {
     /// An artifact of a schema 2 or 3 file whose `arch` or `platform` is not a plain word (the shape of a word: letters, digits,
     /// `-` `_` `.`, a letter first, at most 64 bytes). Foreign triples are never read as words: the consumer maps them from data.
     ArtifactBadArchPlatform,
+    /// A schema 3 package whose `fs:backends` has a word outside `native | wasm | remote | data` (also in `fs:platforms.<word>`):
+    /// the whole package is left out, never guessed.
+    UnknownBackend,
+    /// A schema 3 package whose backend values do not read (empty or doubled list, platforms of an undeclared backend or a bad
+    /// platform name, a wasm or remote part missing, doubled or malformed, a repeated key): the whole package is left out.
+    BackendsRefused,
+    /// A schema 3 package that writes a derived flag (`fs:needs-native`, `fs:platform-ready`, `fs:ios-ready`): those are
+    /// computed by the consumer, never declared, so the package is left out.
+    DerivedFlagWritten,
     /// A custom value under the reserved key `requires/id`.
     ReservedKey,
 }

@@ -1,0 +1,8 @@
+# Platform profile of Linux: every backend for everybody; third-party native only inside the named OS sandbox.
+platform = "linux"
+wasm-runtime = "wasmtime"
+sandbox = "landlock-seccomp"
+
+[backends]
+ours = ["native", "wasm", "remote", "data"]
+third-party = ["native", "wasm", "remote", "data"]

@@ -78,15 +78,15 @@ pub fn parse(bytes: &[u8], limits: &CatalogLimits) -> Result<Catalog, ParseError
             limits,
             schema: head.schema,
         };
-        let found = offer(&mut scope, component, &mut left_out)?;
-        if let Some(&earlier) = first.get(found.id.as_str()) {
+        let (id, found) = offer(&mut scope, component, &mut left_out)?;
+        if let Some(&earlier) = first.get(id.as_str()) {
             return Err(ParseError::DoubledId {
                 place: scope.place(Field::Id),
                 first: earlier,
             });
         }
-        first.insert(found.id.as_str().to_owned(), index);
-        offers.push(found);
+        first.insert(id.as_str().to_owned(), index);
+        offers.extend(found);
     }
     Ok(Catalog {
         head,

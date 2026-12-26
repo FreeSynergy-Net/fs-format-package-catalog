@@ -3,6 +3,8 @@
 
 use fs_format_appstream::Component;
 
+use crate::backend::Backends;
+use crate::backend_read::{Found, read as read_backends};
 use crate::declared::{SoftwareDeclared, declared};
 use crate::error::{Field, ParseError};
 use crate::ids::PackageId;
@@ -43,6 +45,8 @@ pub struct SoftwareOffer {
     pub custom: Vec<(String, String)>,
     /// `fs:fields.` and `fs:uses.`.
     pub declared: SoftwareDeclared,
+    /// The schema 3 backend values; `None` when the file has none (always `None` below schema 3).
+    pub backends: Option<Backends>,
 }
 
 impl SoftwareOffer {
@@ -56,12 +60,13 @@ impl SoftwareOffer {
     }
 }
 
-/// The offer of the component at position `index`.
+/// The offer of the component at position `index`: its id (always, for the check of doubled ids) and the offer itself, or
+/// `None` when the whole package was left out (with its reason in `left_out`).
 pub(crate) fn offer(
     scope: &mut Scope<'_>,
     component: &Component,
     left_out: &mut Vec<LeftOut>,
-) -> Result<SoftwareOffer, ParseError> {
+) -> Result<(PackageId, Option<SoftwareOffer>), ParseError> {
     let Some(id) = PackageId::parse(&component.id) else {
         return Err(ParseError::BadId {
             place: scope.place(Field::Id),
@@ -104,9 +109,20 @@ pub(crate) fn offer(
         });
         SoftwareDeclared::default()
     });
-    Ok(SoftwareOffer {
+    let backends = match read_backends(scope, &component.custom)? {
+        Found::Absent => None,
+        Found::Backends(found) => Some(found),
+        Found::LeftOut(reason) => {
+            left_out.push(LeftOut {
+                place: scope.place(Field::Backends),
+                reason,
+            });
+            return Ok((id, None));
+        }
+    };
+    let found = SoftwareOffer {
         kind: kind(component),
-        id,
+        id: id.clone(),
         title,
         summary,
         description,
@@ -118,5 +134,7 @@ pub(crate) fn offer(
         releases,
         custom,
         declared,
-    })
+        backends,
+    };
+    Ok((id, Some(found)))
 }

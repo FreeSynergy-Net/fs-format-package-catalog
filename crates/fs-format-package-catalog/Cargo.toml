@@ -18,3 +18,5 @@ fs-format-appstream = { version = "0.1", registry = "freesynergy" }
 fs-core-time = { version = "0.3", registry = "freesynergy" }
 # SHA-256 of the input and the type of a checksum: foreign code (RustCrypto), used unchanged; only the hash, no default features.
 sha2 = { version = "0.11", default-features = false }
+# The platform profile file (TOML, data): foreign code (the `toml` crate, MIT OR Apache-2.0), used unchanged, only the parser, no default features, no serde.
+toml = { version = "1", default-features = false, features = ["parse"] }
