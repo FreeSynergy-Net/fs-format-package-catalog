@@ -37,16 +37,7 @@ fn the_example_equals_the_output_modulo_the_documented_normalisations() {
         assert!(expected.contains(from));
         expected = expected.replace(from, to);
     }
-    // 3. the order of the elements: `<provides>` after `<releases>` (the order of the pilot writer)
-    let provides = "    <provides>\n      <mediatype>text/markdown</mediatype>\n      <mediatype>text/calendar</mediatype>\n    </provides>\n";
-    assert!(expected.contains(provides));
-    expected = expected.replacen(provides, "", 1);
-    expected = expected.replacen(
-        "    </releases>\n    <custom>",
-        &format!("    </releases>\n{provides}    <custom>"),
-        1,
-    );
-    // 4. the order of the artifact attributes: `platform`, the format and signature, then `arch`
+    // 3. the order of the artifact attributes: `platform`, the format and signature, then `arch`
     expected = expected.replace(
         "arch=\"x86_64\" platform=\"linux\"",
         "platform=\"linux\" arch=\"x86_64\"",

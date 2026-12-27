@@ -188,7 +188,7 @@ fn an_item_that_is_no_id_is_not_a_row_and_does_not_stop_the_others() {
     // The pilot reader takes only `<id>` items into the typed rows; this crate never sees any other item.
     let xml = with_replaces("<other fs-below=\"1\">old</other><id fs-below=\"9\">good</id>");
     let catalog = read(&xml).expect("reads");
-    assert!(catalog.left_out.is_empty());
+    assert_eq!(catalog.left_out, []);
     assert_eq!(catalog.offers[0].replaces.len(), 1);
 }
 
@@ -196,7 +196,7 @@ fn an_item_that_is_no_id_is_not_a_row_and_does_not_stop_the_others() {
 fn other_attributes_of_a_replaced_id_do_not_stop_the_row_and_are_not_kept() {
     let xml = with_replaces("<id fs-below=\"2.0\" fs-kind=\"module\" note=\"x\">old</id>");
     let catalog = read(&xml).expect("reads");
-    assert!(catalog.left_out.is_empty());
+    assert_eq!(catalog.left_out, []);
     let rows = &catalog.offers[0].replaces;
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].below, "2.0");
