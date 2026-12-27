@@ -153,21 +153,23 @@ fn artifact_with_arch() -> OfferRelease {
 }
 
 #[test]
-fn a_replacing_offer_builds_but_is_not_written_yet() {
-    let row = Replaced::new(common::built::id("old"), "2.0", Some(ReplacedKind::App)).expect("row");
-    let replacing = offer("a").with_replaces(vec![row]).expect("replaces");
-    assert_eq!(
-        catalog(Schema::Two, vec![replacing]).err(),
-        Some(BuildError::Unwritable(WriteError::Refused {
-            place: fs_format_package_catalog::Place {
-                component: Some(0),
-                id: Some("a".to_owned()),
-                field: fs_format_package_catalog::Field::Replaces
-            },
-            reason: WriteRefusal::ReplacesNotWritten
-        }))
-    );
-    assert!(catalog(Schema::Two, vec![offer("a")]).is_ok());
+fn a_replacing_offer_is_written_and_read_back_with_and_without_a_kind() {
+    let rows = vec![
+        Replaced::new(common::built::id("old"), "2.0", Some(ReplacedKind::App)).expect("row"),
+        Replaced::new(common::built::id("older"), "1.2.3", None).expect("row"),
+    ];
+    let replacing = offer("a").with_replaces(rows.clone()).expect("replaces");
+    for schema in [Schema::One, Schema::Two, Schema::Three] {
+        let built = catalog(schema, vec![replacing.clone()]).expect("builds");
+        let bytes = round_trip(&built);
+        let text = String::from_utf8(bytes.clone()).expect("utf-8");
+        assert!(
+            text.contains("<id fs-below=\"2.0\" fs-kind=\"app\">old</id>"),
+            "{text}"
+        );
+        assert!(text.contains("<id fs-below=\"1.2.3\">older</id>"), "{text}");
+        assert_eq!(read(&bytes).offers[0].replaces, rows);
+    }
 }
 
 #[test]

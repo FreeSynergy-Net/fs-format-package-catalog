@@ -8,6 +8,13 @@
     <description xml:lang="en"><p>First paragraph. Second &amp; last.</p></description>
     <project_license>MIT OR Apache-2.0</project_license>
     <url type="homepage">https://example.org/board?a=1&amp;b=2</url>
+    <provides>
+      <mediatype>text/x-board</mediatype>
+    </provides>
+    <requires>
+      <id version="0.2" compare="ge">fs-module-table</id>
+      <id>fs-core</id>
+    </requires>
     <releases>
       <release version="0.2.0" date="2026-12-01">
         <artifacts>
@@ -26,13 +33,6 @@
       </release>
       <release version="0.1.0" type="development"/>
     </releases>
-    <provides>
-      <mediatype>text/x-board</mediatype>
-    </provides>
-    <requires>
-      <id version="0.2" compare="ge">fs-module-table</id>
-      <id>fs-core</id>
-    </requires>
     <custom>
       <value key="fs:kind">component</value>
       <value key="fs:format">tar.gz</value>

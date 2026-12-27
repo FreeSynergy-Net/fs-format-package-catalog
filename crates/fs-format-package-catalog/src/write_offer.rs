@@ -159,9 +159,6 @@ pub(crate) fn component(
     if offer.title.is_blank() || offer.summary.is_blank() {
         return Err(refuse(Field::Title, WriteRefusal::BlankTitleOrSummary));
     }
-    if !offer.replaces.is_empty() {
-        return Err(refuse(Field::Replaces, WriteRefusal::ReplacesNotWritten));
-    }
     let mut out = Component::new(offer.id.as_str(), kind);
     out.name = translated(&offer.title);
     out.summary = translated(&offer.summary);
@@ -188,6 +185,11 @@ pub(crate) fn component(
         .media_types
         .iter()
         .map(|media_type| Provided::new(ProvidedKind::MediaType, media_type))
+        .collect();
+    out.replaces = offer
+        .replaces
+        .iter()
+        .map(crate::replaced::written)
         .collect();
     out.relations.extend(relation(&offer.requires));
     let mut custom = Custom::new();

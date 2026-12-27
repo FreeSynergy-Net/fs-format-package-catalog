@@ -2,7 +2,8 @@
 //! the old id, the version below which the old package is replaced, and optionally what kind of package the old one was.
 //!
 //! In the file a row is `<replaces><id fs-below="2.0" fs-kind="app">old-id</id></replaces>`; `fs-kind` is absent when the
-//! old kind is not stated. The element is read from the parts the `AppStream` reader keeps whole for names it does not know.
+//! old kind is not stated. The `AppStream` reader and writer carry the element typed (`Component::replaces`) and hold its values as
+//! written; the bounds, the version rule and the kind rule are this crate's.
 
 use fs_format_appstream::Component;
 
@@ -77,25 +78,24 @@ impl Replaced {
     }
 }
 
-fn row(item: &fs_format_appstream::Foreign) -> Option<Replaced> {
-    let attribute = |name: &str| {
-        item.attributes
-            .iter()
-            .find(|(key, _)| key == name)
-            .map(|(_, value)| value.as_str())
-    };
-    if item.name != "id" {
-        return None;
-    }
-    let kind = match attribute("fs-kind") {
+fn row(item: &fs_format_appstream::Replaced) -> Option<Replaced> {
+    let kind = match item.kind.as_deref() {
         None => None,
         Some(word) => Some(ReplacedKind::from_word(word)?),
     };
-    let id = PackageId::parse(&item.text)?;
-    Replaced::new(id, attribute("fs-below")?.trim(), kind).ok()
+    let id = PackageId::parse(&item.id)?;
+    Replaced::new(id, item.below.as_deref()?.trim(), kind).ok()
 }
 
-/// The rows of every `<replaces>` of `component`, in file order. A row that is no row, names the offer itself or repeats an
+/// The typed row for the `AppStream` writer: the id, `fs-below` and, when stated, `fs-kind`.
+pub(crate) fn written(row: &Replaced) -> fs_format_appstream::Replaced {
+    let mut out = fs_format_appstream::Replaced::new(row.id.as_str());
+    out.below = Some(row.below.clone());
+    out.kind = row.kind.map(|kind| kind.word().to_owned());
+    out
+}
+
+/// The rows of `<replaces>` of `component`, in file order. A row that is no row, names the offer itself or repeats an
 /// id is left out with its reason; more than [`MAX_REPLACED`] items refuse the file.
 pub(crate) fn replaced(
     scope: &Scope<'_>,
@@ -103,12 +103,7 @@ pub(crate) fn replaced(
     own: &PackageId,
     left_out: &mut Vec<LeftOut>,
 ) -> Result<Vec<Replaced>, ParseError> {
-    let items: Vec<_> = component
-        .foreign
-        .iter()
-        .filter(|part| part.name == "replaces")
-        .flat_map(|part| &part.children)
-        .collect();
+    let items = &component.replaces;
     scope.count(Field::Replaces, items.len(), MAX_REPLACED)?;
     let mut out: Vec<Replaced> = Vec::new();
     for item in items {
