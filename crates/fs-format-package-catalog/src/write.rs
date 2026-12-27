@@ -75,9 +75,6 @@ pub enum WriteRefusal {
     ArchPlatformUnpaired,
     /// A backend value that does not read back (an empty list, a word that is no plain word, a part that is missing).
     BackendsNotWritable,
-    /// The offer replaces packages: the writer has no element for them yet, so the value is refused rather than written
-    /// without them.
-    ReplacesNotWritten,
     /// A text holds a character that XML 1.0 cannot carry in any form (a control character below U+0020 other than tab, line
     /// feed and carriage return, or U+FFFE, U+FFFF): the writer never writes invalid XML.
     CharacterNotInXml,

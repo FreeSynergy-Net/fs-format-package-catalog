@@ -47,7 +47,8 @@ impl ReplacedKind {
     }
 }
 
-/// One replaced package.
+/// One replaced package. A row is only a claim of the offer: the installer honours it only for an offer of the same
+/// publisher (same signed origin) as the replaced package, never on the claim alone and never for a foreign repository.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Replaced {
