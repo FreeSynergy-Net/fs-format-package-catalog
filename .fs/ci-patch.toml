@@ -1,0 +1,11 @@
+# Patch by sha for the artifact-format branch of fs-format-package-catalog (unreviewed/* only): the registry 0.4.0 workspace, the format words of the c10 line and the appstream pilot.
+# neither is in the index yet. Only the crates this crate (and the catalog crate on top of it) resolve.
+[registries.freesynergy]
+index = "https://github.com/FreeSynergy-Net/fs-crates"
+
+[patch.freesynergy]
+fs-core-value = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-code = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-time = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-format = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "a611daa0054e62562a306346136d198fa648d3c4" }
+fs-format-appstream = { git = "https://github.com/FreeSynergy-Net/fs-format-appstream", rev = "23c48fc80c08262dbe947c55636d163e59801a0d" }
