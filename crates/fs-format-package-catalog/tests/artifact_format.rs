@@ -5,7 +5,8 @@ mod common;
 
 use common::{artifact, catalog, component, read};
 use fs_format_package_catalog::{
-    ARTIFACT_FORMAT_KEY, ArtifactFormatWord, Field, LeftOutReason, UnknownArtifactFormat,
+    ARTIFACT_FORMAT_KEY, ArtifactFormatWord, Catalog, Field, LeftOutReason, UnknownArtifactFormat,
+    VerifiedOrigin,
 };
 
 fn format_offer(id: &str, word: Option<&str>) -> String {
@@ -30,6 +31,11 @@ fn program(word: Option<&str>) -> String {
             "<releases><release version=\"1.0\" date=\"2026-01-01\"><artifacts>{one}</artifacts></release></releases>"
         ),
     )
+}
+
+/// The proof the verify side would make for the bytes of `catalog`, signed by `origin`.
+fn proof(catalog: &Catalog, origin: &str) -> VerifiedOrigin {
+    VerifiedOrigin::new(catalog.digest, origin)
 }
 
 fn good(body: &str) -> String {
@@ -64,7 +70,11 @@ fn a_format_offer_is_the_home_of_its_word_and_an_artifact_with_it_is_known() {
             .map(|w| w.to_string()),
         Some("tar.gz".to_owned())
     );
-    assert!(catalog.unknown_artifact_formats("freesynergy").is_empty());
+    assert!(
+        catalog
+            .unknown_artifact_formats(&proof(&catalog, "freesynergy"), "freesynergy")
+            .is_empty()
+    );
 }
 
 #[test]
@@ -75,7 +85,7 @@ fn an_artifact_word_without_a_format_offer_is_unknown_and_named() {
         program(Some("rpm"))
     ));
     let catalog = read(&xml).expect("reads");
-    let unknown = catalog.unknown_artifact_formats("freesynergy");
+    let unknown = catalog.unknown_artifact_formats(&proof(&catalog, "freesynergy"), "freesynergy");
     assert_eq!(unknown.len(), 1);
     let one: &UnknownArtifactFormat = &unknown[0];
     assert_eq!(
@@ -90,18 +100,39 @@ fn an_artifact_word_without_a_format_offer_is_unknown_and_named() {
 }
 
 #[test]
-fn another_origin_or_an_empty_one_counts_nothing() {
+fn only_a_proof_of_our_origin_for_these_bytes_makes_the_format_offers_count() {
+    // the file says `origin="freesynergy"` about itself: that text is never the proof
     let xml = good(&format!(
         "{}{}",
         format_offer("fs-format-tar", Some("tar.gz")),
         program(None)
     ));
     let catalog = read(&xml).expect("reads");
-    for trusted in ["", "other", "FreeSynergy", "freesynergy "] {
+    let other = read(&good(&program(None))).expect("reads");
+    let cases = [
+        (
+            proof(&catalog, "foreign"),
+            "freesynergy",
+            "a proof of another origin",
+        ),
+        (proof(&catalog, ""), "freesynergy", "an empty proof origin"),
+        (proof(&catalog, "freesynergy"), "", "an empty own origin"),
+        (
+            proof(&catalog, "FreeSynergy"),
+            "freesynergy",
+            "another spelling",
+        ),
+        (
+            proof(&other, "freesynergy"),
+            "freesynergy",
+            "a proof of other bytes",
+        ),
+    ];
+    for (proof, own, what) in cases {
         assert_eq!(
-            catalog.unknown_artifact_formats(trusted).len(),
+            catalog.unknown_artifact_formats(&proof, own).len(),
             1,
-            "{trusted:?} must not count the format offers of this file"
+            "{what} must not count the format offers of this file"
         );
     }
 }
