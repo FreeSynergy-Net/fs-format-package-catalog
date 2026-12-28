@@ -87,14 +87,14 @@ pub fn parse(bytes: &[u8], limits: &CatalogLimits) -> Result<Catalog, ParseError
             });
         }
         first.insert(id.as_str().to_owned(), index);
-        if let Some(word) = found.as_ref().and_then(SoftwareOffer::artifact_format) {
-            if !words.insert(word) {
-                left_out.push(LeftOut {
-                    place: scope.place(Field::ArtifactFormat),
-                    reason: LeftOutReason::FormatWordHeldTwice,
-                });
-                continue;
-            }
+        if let Some(word) = found.as_ref().and_then(SoftwareOffer::artifact_format)
+            && !words.insert(word)
+        {
+            left_out.push(LeftOut {
+                place: scope.place(Field::ArtifactFormat),
+                reason: LeftOutReason::FormatWordHeldTwice,
+            });
+            continue;
         }
         offers.extend(found);
     }
