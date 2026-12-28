@@ -1,0 +1,11 @@
+# .fs/ci-patch.toml of fs-format-package-catalog: the crates not in the index yet, by pushed sha. Never landed on main, never tagged.
+[registries.freesynergy]
+index = "https://github.com/FreeSynergy-Net/fs-crates"
+
+[patch.freesynergy]
+fs-core-value = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-code = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-command = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-time = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-format-appstream = { git = "https://github.com/FreeSynergy-Net/fs-format-appstream", rev = "242314046a71ae4c991978a1b832bebbfe5a22b2" }
+fs-core-format = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "40e6382b622e755a53179bba3702392820569c94" }
