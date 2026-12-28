@@ -12,6 +12,7 @@ use crate::left_out::LeftOutReason;
 use crate::offer::SoftwareOffer;
 use crate::offer_parts::OfferKind;
 use crate::parse::Catalog;
+use crate::sha256::Sha256;
 
 /// The custom key that names the artifact word a format offer is the home of.
 pub const ARTIFACT_FORMAT_KEY: &str = "fs:artifact-format";
@@ -82,15 +83,47 @@ pub struct UnknownArtifactFormat {
     pub word: String,
 }
 
+/// The proof that the bytes of a catalog were verified and signed by the origin `origin`: built ONLY by the code that checked the signature
+/// (the verify side of the consumer), from the digest of exactly the bytes it checked. It binds the trust to one snapshot: a proof for
+/// other bytes, or for another origin, makes no format offer count. The catalog's own `origin` attribute is text it writes about itself and is
+/// never trusted here.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VerifiedOrigin {
+    digest: Sha256,
+    origin: String,
+}
+
+impl VerifiedOrigin {
+    /// The proof for the verified bytes with `digest`, signed by the key of `origin`. Called by the verify path only.
+    #[must_use]
+    pub fn new(digest: Sha256, origin: impl Into<String>) -> Self {
+        Self {
+            digest,
+            origin: origin.into(),
+        }
+    }
+
+    /// The origin the key stands for.
+    #[must_use]
+    pub fn origin(&self) -> &str {
+        &self.origin
+    }
+}
+
 impl Catalog {
     /// Every artifact whose format word is not the `artifact_format` of an offer of kind `format` in THIS catalog value, in file order.
-    /// The format offers count only when the catalog's own origin equals `trusted_origin` (compared exactly); an empty `trusted_origin`
-    /// or another origin counts nothing, so every artifact is unknown. Nothing is fetched: the same snapshot is both the list and the
-    /// subject.
+    /// The format offers count only when `proof` was made for exactly the bytes of this catalog (same digest) AND its origin equals
+    /// `own_origin` (the origin whose format offers are the home of the words; compared exactly, never empty). Otherwise nothing counts and
+    /// every artifact is unknown. The `origin` attribute written in the catalog is not read here. Nothing is fetched: the same snapshot is
+    /// both the list and the subject.
     #[must_use]
-    pub fn unknown_artifact_formats(&self, trusted_origin: &str) -> Vec<UnknownArtifactFormat> {
+    pub fn unknown_artifact_formats(
+        &self,
+        proof: &VerifiedOrigin,
+        own_origin: &str,
+    ) -> Vec<UnknownArtifactFormat> {
         let counts =
-            !trusted_origin.is_empty() && self.head.origin.as_deref() == Some(trusted_origin);
+            !own_origin.is_empty() && proof.origin == own_origin && proof.digest == self.digest;
         let homes: Vec<ArtifactFormatWord> = if counts {
             self.offers
                 .iter()
