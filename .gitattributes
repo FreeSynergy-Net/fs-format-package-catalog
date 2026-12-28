@@ -1,0 +1,2 @@
+# Every text file is checked out with LF on every platform: the tests compare bytes (digests of the catalog files, fixtures, the profile texts).
+* text=auto eol=lf
