@@ -5,7 +5,8 @@ mod common;
 
 use common::{artifact, catalog, component, read};
 use fs_format_package_catalog::{
-    ARTIFACT_FORMAT_KEY, ArtifactFormatWord, Field, LeftOutReason, UnknownArtifactFormat,
+    ARTIFACT_FORMAT_KEY, ArtifactFormatWord, Field, LeftOutReason, SoftwareOffer,
+    UnknownArtifactFormat,
 };
 
 fn format_offer(id: &str, word: Option<&str>) -> String {
@@ -54,13 +55,13 @@ fn a_format_offer_is_the_home_of_its_word_and_an_artifact_with_it_is_known() {
         program(None)
     ));
     let catalog = read(&xml).expect("reads");
-    assert!(catalog.left_out.is_empty());
+    assert_eq!(catalog.left_out, []);
     let home = catalog
         .offers
         .iter()
         .find(|o| o.id.as_str() == "fs-format-tar");
     assert_eq!(
-        home.and_then(|o| o.artifact_format())
+        home.and_then(SoftwareOffer::artifact_format)
             .map(|w| w.to_string()),
         Some("tar.gz".to_owned())
     );
@@ -107,7 +108,7 @@ fn the_homes_given_decide_and_no_home_means_every_artifact_is_unknown() {
     let elsewhere = [ArtifactFormatWord::parse("rpm").expect("a word")];
     assert_eq!(catalog.unknown_artifact_formats(&elsewhere).len(), 1);
     let own = [ArtifactFormatWord::parse("tar.gz").expect("a word")];
-    assert!(catalog.unknown_artifact_formats(&own).is_empty());
+    assert_eq!(catalog.unknown_artifact_formats(&own), []);
     // the file's own `origin` attribute is never read: the same file, whatever it says about itself
     let foreign = xml.replace("origin=\"freesynergy\"", "origin=\"somebody-else\"");
     let read_foreign = read(&foreign).expect("reads");
@@ -121,7 +122,7 @@ fn the_homes_given_decide_and_no_home_means_every_artifact_is_unknown() {
 fn a_format_offer_without_a_usable_word_is_left_out_whole() {
     for word in [None, Some("1bad"), Some("a b"), Some("")] {
         let catalog = read(&good(&format_offer("fs-format-x", word))).expect("reads");
-        assert!(catalog.offers.is_empty(), "{word:?}");
+        assert_eq!(catalog.offers, [], "{word:?}");
         let reasons: Vec<_> = catalog
             .left_out
             .iter()
@@ -142,7 +143,7 @@ fn an_offer_that_is_no_format_and_carries_the_word_is_left_out_whole() {
         &format!("<custom><value key=\"{ARTIFACT_FORMAT_KEY}\">rpm</value></custom>"),
     );
     let catalog = read(&good(&carrying)).expect("reads");
-    assert!(catalog.offers.is_empty());
+    assert_eq!(catalog.offers, []);
     assert_eq!(
         catalog
             .left_out
