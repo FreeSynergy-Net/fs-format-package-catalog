@@ -65,10 +65,9 @@ fn a_format_offer_is_the_home_of_its_word_and_an_artifact_with_it_is_known() {
             .map(|w| w.to_string()),
         Some("tar.gz".to_owned())
     );
-    assert!(
-        catalog
-            .unknown_artifact_formats(&catalog.artifact_format_homes())
-            .is_empty()
+    assert_eq!(
+        catalog.unknown_artifact_formats(&catalog.artifact_format_homes()),
+        []
     );
 }
 
