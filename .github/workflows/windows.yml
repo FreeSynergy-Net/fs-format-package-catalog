@@ -3,6 +3,9 @@
 name: windows
 on:
   push:
+    branches-ignore: [main]
+    tags: ['**']   # the check run of a tag is what the release waits for
+    # a landing runs no CI on main: the green runs of the same sha on its branch count
   workflow_dispatch:
     inputs:
       cache: { type: boolean, default: true, description: "Rust cache on; false = cold run (the evidence for a tag)" }
