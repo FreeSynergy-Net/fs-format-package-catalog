@@ -1,9 +1,10 @@
-//! Pattern: Value Object – the word of an artifact format (`rpm`, `deb`, `tar.gz`) that a FORMAT offer is the home of, and the check of the
-//! words artifacts carry against the format offers of the SAME catalog value.
+//! Pattern: Value Object – the word of an artifact format (`rpm`, `deb`, `tar.gz`) that a FORMAT offer is the home of, and the artifact words
+//! that no given home covers.
 //!
 //! The word is the custom value `fs:artifact-format` of an offer of kind `format`, never parsed from the id. There is NO list of words
-//! here: the format offers of the signed snapshot are the list, and only offers of the origin the consumer trusts count. An artifact word
-//! with no such offer is unknown, never passed through.
+//! here: the format offers of a signed snapshot are the list. This crate gives only the PURE parts (the homes a catalog value holds and the
+//! artifact words no given home covers); WHICH catalog's homes count (our own signed origin only, after the signature check) is the decision
+//! of the consumer that holds the verified snapshot, never of this crate. An artifact word with no home is unknown.
 
 use fs_format_appstream::Custom;
 
@@ -12,7 +13,6 @@ use crate::left_out::LeftOutReason;
 use crate::offer::SoftwareOffer;
 use crate::offer_parts::OfferKind;
 use crate::parse::Catalog;
-use crate::sha256::Sha256;
 
 /// The custom key that names the artifact word a format offer is the home of.
 pub const ARTIFACT_FORMAT_KEY: &str = "fs:artifact-format";
@@ -69,7 +69,7 @@ impl SoftwareOffer {
     }
 }
 
-/// An artifact whose format word no trusted format offer is the home of.
+/// An artifact whose format word no given home covers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct UnknownArtifactFormat {
@@ -83,55 +83,25 @@ pub struct UnknownArtifactFormat {
     pub word: String,
 }
 
-/// The proof that the bytes of a catalog were verified and signed by the origin `origin`: built ONLY by the code that checked the signature
-/// (the verify side of the consumer), from the digest of exactly the bytes it checked. It binds the trust to one snapshot: a proof for
-/// other bytes, or for another origin, makes no format offer count. The catalog's own `origin` attribute is text it writes about itself and is
-/// never trusted here.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct VerifiedOrigin {
-    digest: Sha256,
-    origin: String,
-}
-
-impl VerifiedOrigin {
-    /// The proof for the verified bytes with `digest`, signed by the key of `origin`. Called by the verify path only.
-    #[must_use]
-    pub fn new(digest: Sha256, origin: impl Into<String>) -> Self {
-        Self {
-            digest,
-            origin: origin.into(),
-        }
-    }
-
-    /// The origin the key stands for.
-    #[must_use]
-    pub fn origin(&self) -> &str {
-        &self.origin
-    }
-}
-
 impl Catalog {
-    /// Every artifact whose format word is not the `artifact_format` of an offer of kind `format` in THIS catalog value, in file order.
-    /// The format offers count only when `proof` was made for exactly the bytes of this catalog (same digest) AND its origin equals
-    /// `own_origin` (the origin whose format offers are the home of the words; compared exactly, never empty). Otherwise nothing counts and
-    /// every artifact is unknown. The `origin` attribute written in the catalog is not read here. Nothing is fetched: the same snapshot is
-    /// both the list and the subject.
+    /// The artifact words the format offers of THIS catalog value are the home of, in file order (one home per word: a second holder was left
+    /// out when the catalog was read). Whether these offers may count is the caller's decision: it passes them on only from a snapshot whose
+    /// signature it verified and whose origin it trusts as the home of format words.
+    #[must_use]
+    pub fn artifact_format_homes(&self) -> Vec<ArtifactFormatWord> {
+        self.offers
+            .iter()
+            .filter_map(SoftwareOffer::artifact_format)
+            .collect()
+    }
+
+    /// Every artifact of this catalog whose resolved format word (`fs-format` on the artifact, else `fs:format` of the offer, else `tar.gz`) is
+    /// none of `homes`, in file order. With no homes every artifact is unknown; a word is never passed through.
     #[must_use]
     pub fn unknown_artifact_formats(
         &self,
-        proof: &VerifiedOrigin,
-        own_origin: &str,
+        homes: &[ArtifactFormatWord],
     ) -> Vec<UnknownArtifactFormat> {
-        let counts =
-            !own_origin.is_empty() && proof.origin == own_origin && proof.digest == self.digest;
-        let homes: Vec<ArtifactFormatWord> = if counts {
-            self.offers
-                .iter()
-                .filter_map(SoftwareOffer::artifact_format)
-                .collect()
-        } else {
-            Vec::new()
-        };
         let mut unknown = Vec::new();
         for offer in &self.offers {
             for (release, found) in offer.releases.iter().enumerate() {
