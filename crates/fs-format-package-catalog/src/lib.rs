@@ -37,6 +37,7 @@
 #![forbid(unsafe_code)]
 
 mod artifact;
+mod artifact_format;
 mod backend;
 mod backend_read;
 mod build_error;
@@ -73,6 +74,7 @@ mod write_offer;
 mod write_release;
 
 pub use artifact::OfferArtifact;
+pub use artifact_format::{ARTIFACT_FORMAT_KEY, ArtifactFormatWord, UnknownArtifactFormat};
 pub use backend::{
     Backend, BackendEntry, Backends, ContractVersion, MAX_PLATFORM_NAMES, RemotePart, WasmPart,
 };

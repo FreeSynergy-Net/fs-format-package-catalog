@@ -126,6 +126,13 @@ pub(crate) fn offer(
             return Ok((id, None));
         }
     };
+    if let Err(reason) = crate::artifact_format::read(&kind(component), &component.custom) {
+        left_out.push(LeftOut {
+            place: scope.place(Field::ArtifactFormat),
+            reason,
+        });
+        return Ok((id, None));
+    }
     let screenshots = screenshots(scope, component, left_out)?;
     let replaces = replaced(scope, component, &id, left_out)?;
     let found = SoftwareOffer {

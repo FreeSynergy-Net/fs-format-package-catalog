@@ -49,6 +49,13 @@ pub enum LeftOutReason {
     ReplacedSelf,
     /// A `<replaces>` row whose id an earlier row has: the first counts.
     ReplacedRepeated,
+    /// An offer of kind `format` with no `fs:artifact-format` or one that is no plain word: the whole package is left out.
+    FormatOfferWithoutWord,
+    /// An offer that is not of kind `format` and carries `fs:artifact-format`: the whole package is left out.
+    WordOnNonFormatOffer,
+    /// A format offer whose `fs:artifact-format` word an earlier format offer of the file already holds: one home per word, the first counts, the
+    /// whole package of the second is left out.
+    FormatWordHeldTwice,
     /// A custom value under the reserved key `requires/id`.
     ReservedKey,
 }
