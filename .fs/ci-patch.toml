@@ -8,4 +8,4 @@ fs-core-code = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", re
 fs-core-command = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 fs-core-time = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 fs-format-appstream = { git = "https://github.com/FreeSynergy-Net/fs-format-appstream", rev = "242314046a71ae4c991978a1b832bebbfe5a22b2" }
-fs-core-format = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "ec8b89ef13938187730e42fa396c31182c5525dd" }
+fs-core-format = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "a611daa0054e62562a306346136d198fa648d3c4" }
