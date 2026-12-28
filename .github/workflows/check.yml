@@ -13,4 +13,4 @@ concurrency:
 
 jobs:
   check:
-    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/check.yml@15243c8e3229686321e126494575a1c400ecaeaf
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/check.yml@07eef3e2883abc94a9e9ce7e892827115413bd14
