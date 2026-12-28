@@ -74,7 +74,9 @@ mod write_offer;
 mod write_release;
 
 pub use artifact::OfferArtifact;
-pub use artifact_format::{ARTIFACT_FORMAT_KEY, ArtifactFormatWord, UnknownArtifactFormat};
+pub use artifact_format::{
+    ARTIFACT_FORMAT_KEY, ArtifactFormatWord, UnknownArtifactFormat, VerifiedOrigin,
+};
 pub use backend::{
     Backend, BackendEntry, Backends, ContractVersion, MAX_PLATFORM_NAMES, RemotePart, WasmPart,
 };
