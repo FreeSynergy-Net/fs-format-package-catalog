@@ -40,6 +40,8 @@ pub enum Field {
     Replaces,
     /// The schema 3 backend values (`fs:backends`, `fs:platforms.<backend>`, the wasm and remote parts).
     Backends,
+    /// The custom value `fs:artifact-format` of an offer.
+    ArtifactFormat,
 }
 
 /// Where in the file: the component by its position (0 = the first `<component>`), its id when known, and the field.

@@ -7,7 +7,7 @@ use fs_format_appstream::{LimitedMetainfo, Metainfo, ReadLimits};
 
 use crate::error::{Field, ParseError, Place};
 use crate::head::{CatalogHead, head};
-use crate::left_out::LeftOut;
+use crate::left_out::{LeftOut, LeftOutReason};
 use crate::limits::CatalogLimits;
 use crate::offer::{SoftwareOffer, offer};
 use crate::scope::Scope;
@@ -71,6 +71,7 @@ pub fn parse(bytes: &[u8], limits: &CatalogLimits) -> Result<Catalog, ParseError
     let mut left_out = Vec::new();
     let mut offers = Vec::with_capacity(collection.components.len());
     let mut first: BTreeMap<String, usize> = BTreeMap::new();
+    let mut words = std::collections::BTreeSet::new();
     for (index, component) in collection.components.iter().enumerate() {
         let mut scope = Scope {
             component: index,
@@ -86,6 +87,15 @@ pub fn parse(bytes: &[u8], limits: &CatalogLimits) -> Result<Catalog, ParseError
             });
         }
         first.insert(id.as_str().to_owned(), index);
+        if let Some(word) = found.as_ref().and_then(SoftwareOffer::artifact_format) {
+            if !words.insert(word) {
+                left_out.push(LeftOut {
+                    place: scope.place(Field::ArtifactFormat),
+                    reason: LeftOutReason::FormatWordHeldTwice,
+                });
+                continue;
+            }
+        }
         offers.extend(found);
     }
     Ok(Catalog {
